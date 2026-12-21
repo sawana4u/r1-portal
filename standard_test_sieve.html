@@ -1,0 +1,804 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Test Sieve Calibration Editor (IS: 460)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; }
+    .font-mono-code { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+    .table-scroll::-webkit-scrollbar { height: 8px; width: 8px; }
+    .table-scroll::-webkit-scrollbar-track { background: #f1f5f9; border-radius: 6px; }
+    .table-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 6px; }
+    .table-scroll::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+
+  <!-- Header -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+    <div class="max-w-[1680px] mx-auto px-4 sm:px-6 py-3 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center shrink-0 shadow-sm">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 10h16M4 14h16M4 18h16" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-lg sm:text-xl font-bold text-slate-900 leading-tight">Test Sieve Calibration Editor</h1>
+          <p class="text-xs text-slate-500">IS: 460 (Part I, II, III) Master Generator &mdash; Exports all 5 portal JSON files (T1&ndash;T5)</p>
+        </div>
+      </div>
+
+      <button id="btnGenerateAll" type="button"
+        class="inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-semibold rounded-xl bg-indigo-600 text-white hover:bg-indigo-700 active:scale-[0.99] transition shadow-sm">
+        <span class="text-base leading-none">↻</span>
+        <span>Generate All 5 Tables</span>
+        <kbd class="hidden sm:inline-block px-1.5 py-0.5 text-[10px] font-mono-code bg-indigo-500/80 rounded text-indigo-50">Alt+R</kbd>
+      </button>
+    </div>
+
+    <!-- IS 460 Controls Bar -->
+    <div class="max-w-[1680px] mx-auto px-4 sm:px-6 pb-3 flex flex-wrap items-end gap-3">
+      <label class="flex flex-col gap-1 text-xs">
+        <span class="font-semibold text-slate-600">Sieve Type</span>
+        <select id="sieveType" class="px-3 py-2 rounded-lg border border-slate-300 bg-white font-semibold text-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+          <option value="plate" selected>Perforated Plate (IS: 460 Part II/III)</option>
+          <option value="wire">Wire Cloth (IS: 460 Part I)</option>
+        </select>
+      </label>
+
+      <label class="flex flex-col gap-1 text-xs">
+        <span class="font-semibold text-slate-600">Sieve Dia (mm)</span>
+        <select id="sieveDia" class="px-3 py-2 rounded-lg border border-slate-300 bg-white font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+          <option value="200">200 mm</option>
+          <option value="300" selected>300 mm</option>
+          <option value="450">450 mm</option>
+        </select>
+      </label>
+
+      <label class="flex flex-col gap-1 text-xs">
+        <span class="font-semibold text-slate-600">Nominal Aperture Size</span>
+        <select id="nominalSelect" class="px-3 py-2 rounded-lg border border-slate-300 bg-white font-mono-code font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500 min-w-[120px]">
+          <!-- Populated from IS460_TABLE -->
+        </select>
+      </label>
+
+      <label class="flex flex-col gap-1 text-xs">
+        <span class="font-semibold text-slate-600">Measured Apertures</span>
+        <input id="apertureCount" type="number" min="5" max="300" value="30"
+          class="w-24 px-3 py-2 rounded-lg border border-slate-300 bg-white font-mono-code font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+      </label>
+
+      <label class="flex flex-col gap-1 text-xs">
+        <span class="font-semibold text-slate-600">Uncertainty (&plusmn;µm)</span>
+        <input id="uncertaintyUm" type="number" step="0.1" min="0.1" value="19.8"
+          class="w-24 px-3 py-2 rounded-lg border border-slate-300 bg-white font-mono-code font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+      </label>
+
+      <!-- Auto-filled IS: 460 Spec Pills -->
+      <div class="flex flex-wrap items-center gap-2 ml-auto">
+        <div class="px-3 py-1.5 rounded-lg bg-slate-100 border border-slate-200 text-xs">
+          <span class="text-slate-500">Tolerance:</span>
+          <strong id="specTol" class="font-mono-code text-slate-900 ml-1">0.30 mm</strong>
+        </div>
+        <div class="px-3 py-1.5 rounded-lg bg-slate-100 border border-slate-200 text-xs">
+          <span id="specWireLabel" class="text-slate-500">Pitch:</span>
+          <strong id="specWire" class="font-mono-code text-slate-900 ml-1">28 (25.5 - 32.2)</strong>
+        </div>
+        <div class="px-3 py-1.5 rounded-lg bg-indigo-50 border border-indigo-200 text-xs">
+          <span class="text-indigo-600">Decimals:</span>
+          <strong id="specDec" class="font-mono-code text-indigo-900 ml-1">2</strong>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content: Tabs for T1 - T5 -->
+  <main class="flex-1 max-w-[1680px] w-full mx-auto px-4 sm:px-6 py-4 space-y-4">
+
+    <!-- Table Switcher Tabs + Quick Export -->
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <div class="flex flex-wrap p-1 rounded-xl bg-slate-200/70 border border-slate-200 gap-1">
+        <button type="button" data-tab="T1" class="tab-btn px-3.5 py-1.5 text-xs sm:text-sm font-semibold rounded-lg bg-white text-indigo-700 shadow-sm transition">T1: X/Y (106)</button>
+        <button type="button" data-tab="T2" class="tab-btn px-3.5 py-1.5 text-xs sm:text-sm font-semibold rounded-lg text-slate-600 hover:text-slate-900 transition">T2: Results (107)</button>
+        <button type="button" data-tab="T3" class="tab-btn px-3.5 py-1.5 text-xs sm:text-sm font-semibold rounded-lg text-slate-600 hover:text-slate-900 transition">T3: Wire/Pitch (115)</button>
+        <button type="button" data-tab="T4" class="tab-btn px-3.5 py-1.5 text-xs sm:text-sm font-semibold rounded-lg text-slate-600 hover:text-slate-900 transition">T4: Type A (116)</button>
+        <button type="button" data-tab="T5" class="tab-btn px-3.5 py-1.5 text-xs sm:text-sm font-semibold rounded-lg text-slate-600 hover:text-slate-900 transition">T5: Uncertainty (117)</button>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button id="btnOpenMasterSheet" type="button"
+          class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 text-sm font-semibold rounded-xl border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 transition shadow-sm">
+          <span>📋</span>
+          <span>View IS: 460 Sheet</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Active Table Preview Section -->
+    <section class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+      <div class="px-4 py-3 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 id="activeTableTitle" class="text-sm font-bold text-slate-800">T1 — X-Axis &amp; Y-Axis Directions (tableId: 106)</h2>
+          <p id="activeTableMeta" class="text-[11px] text-slate-500">30 row(s) — portal-ready JSON</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="btnToggleJson" type="button" class="px-3 py-1 text-xs font-medium rounded-lg border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 transition">
+            View Raw JSON
+          </button>
+        </div>
+      </div>
+
+      <div id="tablePreviewWrap" class="table-scroll overflow-x-auto max-h-[60vh]">
+        <table id="previewTable" class="w-full text-left border-collapse text-xs"></table>
+      </div>
+
+      <div id="jsonPreviewWrap" class="hidden p-4 bg-slate-900 text-slate-100">
+        <textarea id="jsonPreviewText" readonly class="w-full h-[55vh] bg-transparent font-mono-code text-xs leading-relaxed focus:outline-none resize-none"></textarea>
+      </div>
+    </section>
+
+    <!-- All 5 Export Cards Grid -->
+    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+      <div class="export-card bg-white rounded-xl border border-slate-200 p-3 shadow-sm flex flex-col gap-2" data-key="T1">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold text-slate-800">T1 (tableId: 106)</span>
+          <span class="text-[10px] font-mono-code px-1.5 py-0.5 rounded bg-slate-100 text-slate-600" id="cntT1">30 rows</span>
+        </div>
+        <div class="flex gap-1.5">
+          <button type="button" data-copy="T1" class="flex-1 px-2 py-1.5 text-[11px] font-semibold rounded-lg border border-slate-300 hover:bg-slate-50">Copy</button>
+          <button type="button" data-dl="T1" class="flex-1 px-2 py-1.5 text-[11px] font-semibold rounded-lg bg-indigo-600 text-white hover:bg-indigo-700">Download</button>
+        </div>
+      </div>
+      <div class="export-card bg-white rounded-xl border border-slate-200 p-3 shadow-sm flex flex-col gap-2" data-key="T2">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold text-slate-800">T2 (tableId: 107)</span>
+          <span class="text-[10px] font-mono-code px-1.5 py-0.5 rounded bg-slate-100 text-slate-600" id="cntT2">4 rows</span>
+        </div>
+        <div class="flex gap-1.5">
+          <button type="button" data-copy="T2" class="flex-1 px-2 py-1.5 text-[11px] font-semibold rounded-lg border border-slate-300 hover:bg-slate-50">Copy</button>
+          <button type="button" data-dl="T2" class="flex-1 px-2 py-1.5 text-[11px] font-semibold rounded-lg bg-indigo-600 text-white hover:bg-indigo-700">Download</button>
+        </div>
+      </div>
+      <div class="export-card bg-white rounded-xl border border-slate-200 p-3 shadow-sm flex flex-col gap-2" data-key="T3">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold text-slate-800">T3 (tableId: 115)</span>
+          <span class="text-[10px] font-mono-code px-1.5 py-0.5 rounded bg-slate-100 text-slate-600" id="cntT3">4 rows</span>
+        </div>
+        <div class="flex gap-1.5">
+          <button type="button" data-copy="T3" class="flex-1 px-2 py-1.5 text-[11px] font-semibold rounded-lg border border-slate-300 hover:bg-slate-50">Copy</button>
+          <button type="button" data-dl="T3" class="flex-1 px-2 py-1.5 text-[11px] font-semibold rounded-lg bg-indigo-600 text-white hover:bg-indigo-700">Download</button>
+        </div>
+      </div>
+      <div class="export-card bg-white rounded-xl border border-slate-200 p-3 shadow-sm flex flex-col gap-2" data-key="T4">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold text-slate-800">T4 (tableId: 116)</span>
+          <span class="text-[10px] font-mono-code px-1.5 py-0.5 rounded bg-slate-100 text-slate-600" id="cntT4">2 rows</span>
+        </div>
+        <div class="flex gap-1.5">
+          <button type="button" data-copy="T4" class="flex-1 px-2 py-1.5 text-[11px] font-semibold rounded-lg border border-slate-300 hover:bg-slate-50">Copy</button>
+          <button type="button" data-dl="T4" class="flex-1 px-2 py-1.5 text-[11px] font-semibold rounded-lg bg-indigo-600 text-white hover:bg-indigo-700">Download</button>
+        </div>
+      </div>
+      <div class="export-card bg-white rounded-xl border border-slate-200 p-3 shadow-sm flex flex-col gap-2" data-key="T5">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold text-slate-800">T5 (tableId: 117)</span>
+          <span class="text-[10px] font-mono-code px-1.5 py-0.5 rounded bg-slate-100 text-slate-600" id="cntT5">1 row</span>
+        </div>
+        <div class="flex gap-1.5">
+          <button type="button" data-copy="T5" class="flex-1 px-2 py-1.5 text-[11px] font-semibold rounded-lg border border-slate-300 hover:bg-slate-50">Copy</button>
+          <button type="button" data-dl="T5" class="flex-1 px-2 py-1.5 text-[11px] font-semibold rounded-lg bg-indigo-600 text-white hover:bg-indigo-700">Download</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Toast Container -->
+  <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Read-Only IS: 460 Master Sheet Modal -->
+  <div id="masterSheetModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-3 sm:p-5">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-[1400px] max-h-[90vh] flex flex-col overflow-hidden">
+      <div class="px-5 py-3.5 border-b border-slate-200 bg-slate-50 flex items-center justify-between gap-3">
+        <div>
+          <h2 class="text-base font-bold text-slate-900">IS: 460 Master Reference Sheet</h2>
+          <p class="text-xs text-slate-500">Read-only view of all standard values currently used by the generator.</p>
+        </div>
+        <button id="btnCloseMasterSheet" type="button" class="text-slate-400 hover:text-slate-700 text-lg font-bold px-2 py-1 rounded-lg">✕</button>
+      </div>
+      <div class="table-scroll overflow-auto flex-1">
+        <table class="w-full text-left border-collapse text-xs">
+          <thead class="bg-slate-100 text-slate-700 sticky top-0 z-10 border-b border-slate-300">
+            <tr class="text-[10px] uppercase">
+              <th class="px-2 py-2 border-r border-slate-200">Nominal</th>
+              <th class="px-2 py-2 border-r border-slate-200">Size</th>
+              <th class="px-2 py-2 border-r border-slate-200">Unit</th>
+              <th class="px-2 py-2 border-r border-slate-200 bg-indigo-50">Tol (Wire)</th>
+              <th class="px-2 py-2 border-r border-slate-200 bg-indigo-50">Wire Dia</th>
+              <th class="px-2 py-2 border-r border-slate-200 bg-indigo-50">Min Dia</th>
+              <th class="px-2 py-2 border-r border-slate-200 bg-indigo-50">Max Dia</th>
+              <th class="px-2 py-2 border-r border-slate-200 bg-amber-50">Tol (Plate)</th>
+              <th class="px-2 py-2 border-r border-slate-200 bg-amber-50">Pitch</th>
+              <th class="px-2 py-2 border-r border-slate-200 bg-amber-50">Min Pitch</th>
+              <th class="px-2 py-2 border-r border-slate-200 bg-amber-50">Max Pitch</th>
+              <th class="px-2 py-2 border-r border-slate-200">Dec</th>
+              <th class="px-2 py-2 border-r border-slate-200">N (200)</th>
+              <th class="px-2 py-2 border-r border-slate-200">N (300)</th>
+              <th class="px-2 py-2 border-r border-slate-200">N (450)</th>
+              <th class="px-2 py-2">Unc (µm)</th>
+            </tr>
+          </thead>
+          <tbody id="masterSheetBody" class="divide-y divide-slate-200"></tbody>
+        </table>
+      </div>
+      <div class="px-5 py-3 bg-slate-50 border-t border-slate-200 flex items-center justify-end">
+        <button id="btnCancelMasterSheet" type="button" class="px-4 py-2 text-xs font-semibold rounded-lg border border-slate-300 bg-white text-slate-700 hover:bg-slate-50">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // IS: 460 Master Table (from your Excel sheet: 20µm to 125mm)
+    // =========================================================================
+    const STORAGE_KEY_IS460 = 'is460_master_table_v1';
+    const IS460_TABLE = [
+      { label: '20µm', size: 20, unit: 'µm', tolW: 2.1, wDia: 20, wMin: 17, wMax: 23, tolP: null, pSize: null, pMin: null, pMax: null, dec: 0, n200: 300, n300: 300, n450: 300, unc: 9 },
+      { label: '25µm', size: 25, unit: 'µm', tolW: 2.2, wDia: 25, wMin: 21, wMax: 29, tolP: null, pSize: null, pMin: null, pMax: null, dec: 0, n200: 300, n300: 300, n450: 300, unc: 9 },
+      { label: '32µm', size: 32, unit: 'µm', tolW: 2.4, wDia: 28, wMin: 23, wMax: 33, tolP: null, pSize: null, pMin: null, pMax: null, dec: 0, n200: 300, n300: 300, n450: 300, unc: 9 },
+      { label: '38µm', size: 38, unit: 'µm', tolW: 2.6, wDia: 30, wMin: 24, wMax: 35, tolP: null, pSize: null, pMin: null, pMax: null, dec: 0, n200: 300, n300: 300, n450: 300, unc: 9 },
+      { label: '45µm', size: 45, unit: 'µm', tolW: 2.8, wDia: 32, wMin: 27, wMax: 37, tolP: null, pSize: null, pMin: null, pMax: null, dec: 0, n200: 250, n300: 250, n450: 250, unc: 9 },
+      { label: '53µm', size: 53, unit: 'µm', tolW: 3.1, wDia: 36, wMin: 31, wMax: 41, tolP: null, pSize: null, pMin: null, pMax: null, dec: 0, n200: 250, n300: 250, n450: 250, unc: 9 },
+      { label: '63µm', size: 63, unit: 'µm', tolW: 3.4, wDia: 45, wMin: 38, wMax: 52, tolP: null, pSize: null, pMin: null, pMax: null, dec: 0, n200: 250, n300: 250, n450: 250, unc: 9 },
+      { label: '75µm', size: 75, unit: 'µm', tolW: 3.7, wDia: 50, wMin: 43, wMax: 58, tolP: null, pSize: null, pMin: null, pMax: null, dec: 0, n200: 250, n300: 250, n450: 250, unc: 9 },
+      { label: '90µm', size: 90, unit: 'µm', tolW: 4.2, wDia: 63, wMin: 54, wMax: 72, tolP: null, pSize: null, pMin: null, pMax: null, dec: 0, n200: 200, n300: 200, n450: 200, unc: 9 },
+      { label: '106µm', size: 106, unit: 'µm', tolW: 4.7, wDia: 71, wMin: 60, wMax: 82, tolP: null, pSize: null, pMin: null, pMax: null, dec: 0, n200: 200, n300: 200, n450: 200, unc: 9 },
+      { label: '125µm', size: 125, unit: 'µm', tolW: 5.2, wDia: 90, wMin: 77, wMax: 104, tolP: null, pSize: null, pMin: null, pMax: null, dec: 0, n200: 200, n300: 200, n450: 200, unc: 9 },
+      { label: '150µm', size: 150, unit: 'µm', tolW: 6.0, wDia: 100, wMin: 85, wMax: 115, tolP: null, pSize: null, pMin: null, pMax: null, dec: 0, n200: 200, n300: 200, n450: 200, unc: 9 },
+      { label: '180µm', size: 180, unit: 'µm', tolW: 6.85, wDia: 125, wMin: 106, wMax: 150, tolP: null, pSize: null, pMin: null, pMax: null, dec: 0, n200: 200, n300: 200, n450: 200, unc: 9 },
+      { label: '212µm', size: 212, unit: 'µm', tolW: 7.8, wDia: 140, wMin: 120, wMax: 170, tolP: null, pSize: null, pMin: null, pMax: null, dec: 0, n200: 160, n300: 160, n450: 160, unc: 9 },
+      { label: '250µm', size: 250, unit: 'µm', tolW: 8.9, wDia: 160, wMin: 130, wMax: 190, tolP: null, pSize: null, pMin: null, pMax: null, dec: 0, n200: 160, n300: 160, n450: 160, unc: 9 },
+      { label: '300µm', size: 300, unit: 'µm', tolW: 10.4, wDia: 200, wMin: 170, wMax: 230, tolP: null, pSize: null, pMin: null, pMax: null, dec: 0, n200: 160, n300: 160, n450: 160, unc: 9 },
+      { label: '355µm', size: 355, unit: 'µm', tolW: 12.0, wDia: 224, wMin: 190, wMax: 260, tolP: null, pSize: null, pMin: null, pMax: null, dec: 0, n200: 160, n300: 160, n450: 160, unc: 9 },
+      { label: '425µm', size: 425, unit: 'µm', tolW: 14.0, wDia: 280, wMin: 240, wMax: 320, tolP: null, pSize: null, pMin: null, pMax: null, dec: 0, n200: 120, n300: 120, n450: 120, unc: 9 },
+      { label: '500µm', size: 500, unit: 'µm', tolW: 16.2, wDia: 315, wMin: 270, wMax: 360, tolP: null, pSize: null, pMin: null, pMax: null, dec: 0, n200: 120, n300: 120, n450: 120, unc: 9 },
+      { label: '600µm', size: 600, unit: 'µm', tolW: 19.0, wDia: 400, wMin: 340, wMax: 460, tolP: null, pSize: null, pMin: null, pMax: null, dec: 0, n200: 100, n300: 100, n450: 100, unc: 9 },
+      { label: '710µm', size: 710, unit: 'µm', tolW: 22.2, wDia: 450, wMin: 380, wMax: 520, tolP: null, pSize: null, pMin: null, pMax: null, dec: 0, n200: 100, n300: 100, n450: 100, unc: 9 },
+      { label: '850µm', size: 850, unit: 'µm', tolW: 26.2, wDia: 500, wMin: 430, wMax: 580, tolP: null, pSize: null, pMin: null, pMax: null, dec: 0, n200: 80, n300: 80, n450: 80, unc: 9 },
+      { label: '1mm', size: 1, unit: 'mm', tolW: 0.03, wDia: 0.56, wMin: 0.48, wMax: 0.64, tolP: 0.07, pSize: 2, pMin: 1.7, pMax: 2.3, dec: 3, n200: 80, n300: 80, n450: 80, unc: 9 },
+      { label: '1.18mm', size: 1.18, unit: 'mm', tolW: 0.036, wDia: 0.63, wMin: 0.54, wMax: 0.72, tolP: 0.07, pSize: 2.4, pMin: 2, pMax: 2.7, dec: 3, n200: 80, n300: 80, n450: 80, unc: 9 },
+      { label: '1.4mm', size: 1.4, unit: 'mm', tolW: 0.042, wDia: 0.71, wMin: 0.6, wMax: 0.82, tolP: 0.08, pSize: 2.6, pMin: 2.2, pMax: 3, dec: 3, n200: 80, n300: 80, n450: 80, unc: 9 },
+      { label: '1.7mm', size: 1.7, unit: 'mm', tolW: 0.05, wDia: 0.8, wMin: 0.68, wMax: 0.92, tolP: 0.08, pSize: 3, pMin: 2.5, pMax: 3.4, dec: 3, n200: 50, n300: 50, n450: 50, unc: 9 },
+      { label: '2mm', size: 2, unit: 'mm', tolW: 0.059, wDia: 0.9, wMin: 0.77, wMax: 1.04, tolP: 0.09, pSize: 3.3, pMin: 2.8, pMax: 3.8, dec: 3, n200: 50, n300: 50, n450: 50, unc: 9 },
+      { label: '2.36mm', size: 2.36, unit: 'mm', tolW: 0.069, wDia: 1.0, wMin: 0.85, wMax: 1.15, tolP: 0.11, pSize: 3.75, pMin: 3.2, pMax: 4.3, dec: 3, n200: 40, n300: 40, n450: 40, unc: 9 },
+      { label: '2.8mm', size: 2.8, unit: 'mm', tolW: 0.081, wDia: 1.0, wMin: 0.85, wMax: 1.15, tolP: 0.11, pSize: 4.35, pMin: 3.6, pMax: 5, dec: 3, n200: 40, n300: 40, n450: 40, unc: 9 },
+      { label: '3.35mm', size: 3.35, unit: 'mm', tolW: 0.096, wDia: 1.25, wMin: 1.06, wMax: 1.5, tolP: 0.11, pSize: 5, pMin: 4.2, pMax: 5.7, dec: 3, n200: 40, n300: 40, n450: 40, unc: 9 },
+      { label: '4mm', size: 4, unit: 'mm', tolW: 0.114, wDia: 1.4, wMin: 1.2, wMax: 1.7, tolP: 0.13, pSize: 5.8, pMin: 4.9, pMax: 6.7, dec: 3, n200: 30, n300: 30, n450: 30, unc: 9 },
+      { label: '4.75mm', size: 4.75, unit: 'mm', tolW: 0.135, wDia: 1.6, wMin: 1.3, wMax: 1.9, tolP: 0.14, pSize: 6.6, pMin: 5.6, pMax: 7.6, dec: 2, n200: 30, n300: 30, n450: 30, unc: 9 },
+      { label: '5.6mm', size: 5.6, unit: 'mm', tolW: 0.159, wDia: 1.6, wMin: 1.3, wMax: 1.9, tolP: 0.15, pSize: 7.7, pMin: 6.6, pMax: 8.9, dec: 2, n200: 30, n300: 30, n450: 30, unc: 26 },
+      { label: '6.3mm', size: 6.3, unit: 'mm', tolW: 0.178, wDia: 1.8, wMin: 1.5, wMax: 2.1, tolP: 0.17, pSize: 8.5, pMin: 7.2, pMax: 9.8, dec: 2, n200: 30, n300: 30, n450: 30, unc: 26 },
+      { label: '8mm', size: 8, unit: 'mm', tolW: 0.224, wDia: 2.0, wMin: 1.7, wMax: 2.3, tolP: 0.19, pSize: 10.4, pMin: 9.2, pMax: 12, dec: 2, n200: 30, n300: 30, n450: 30, unc: 26 },
+      { label: '9.5mm', size: 9.5, unit: 'mm', tolW: 0.265, wDia: 2.24, wMin: 1.9, wMax: 2.6, tolP: 0.21, pSize: 12.1, pMin: 10.2, pMax: 13.8, dec: 2, n200: 30, n300: 30, n450: 30, unc: 26 },
+      { label: '10mm', size: 10, unit: 'mm', tolW: 0.279, wDia: 2.5, wMin: 2.1, wMax: 2.9, tolP: 0.21, pSize: 12.6, pMin: 11.3, pMax: 14.5, dec: 2, n200: 30, n300: 30, n450: 30, unc: 26 },
+      { label: '11.2mm', size: 11.2, unit: 'mm', tolW: 0.311, wDia: 2.5, wMin: 2.1, wMax: 2.9, tolP: 0.23, pSize: 14, pMin: 12.6, pMax: 16.1, dec: 2, n200: 30, n300: 30, n450: 30, unc: 26 },
+      { label: '12.5mm', size: 12.5, unit: 'mm', tolW: 0.346, wDia: 2.5, wMin: 2.1, wMax: 2.9, tolP: 0.24, pSize: 16, pMin: 14.3, pMax: 18.4, dec: 2, n200: 30, n300: 30, n450: 30, unc: 26 },
+      { label: '16mm', size: 16, unit: 'mm', tolW: 0.441, wDia: 3.15, wMin: 2.7, wMax: 3.6, tolP: 0.27, pSize: 20, pMin: 18, pMax: 23, dec: 2, n200: 30, n300: 30, n450: 30, unc: 26 },
+      { label: '19mm', size: 19, unit: 'mm', tolW: 0.522, wDia: 3.15, wMin: 2.7, wMax: 3.6, tolP: 0.29, pSize: 23.6, pMin: 21.3, pMax: 27.1, dec: 2, n200: 30, n300: 30, n450: 30, unc: 26 },
+      { label: '20mm', size: 20, unit: 'mm', tolW: 0.548, wDia: 3.15, wMin: 2.7, wMax: 3.6, tolP: 0.30, pSize: 25, pMin: 22.5, pMax: 29, dec: 2, n200: 30, n300: 30, n450: 30, unc: 26 },
+      { label: '22.4mm', size: 22.4, unit: 'mm', tolW: 0.513, wDia: 3.55, wMin: 3, wMax: 4.1, tolP: 0.30, pSize: 28, pMin: 25.5, pMax: 32.2, dec: 2, n200: 30, n300: 30, n450: 30, unc: 26 },
+      { label: '25mm', size: 25, unit: 'mm', tolW: 0.682, wDia: 3.55, wMin: 3, wMax: 4.1, tolP: 0.35, pSize: 31.5, pMin: 28.5, pMax: 36, dec: 2, n200: 20, n300: 25, n450: 25, unc: 26 },
+      { label: '26.5mm', size: 26.5, unit: 'mm', tolW: 0.722, wDia: 3.55, wMin: 3, wMax: 4.1, tolP: 0.35, pSize: 33.5, pMin: 30, pMax: 38.5, dec: 2, n200: 20, n300: 25, n450: 25, unc: 26 },
+      { label: '31.5mm', size: 31.5, unit: 'mm', tolW: 0.855, wDia: 4.0, wMin: 3.4, wMax: 4.6, tolP: 0.40, pSize: 40, pMin: 36, pMax: 46, dec: 2, n200: 20, n300: 25, n450: 25, unc: 26 },
+      { label: '37.5mm', size: 37.5, unit: 'mm', tolW: 1.014, wDia: 4.5, wMin: 3.8, wMax: 5.2, tolP: 0.45, pSize: 47.5, pMin: 42.5, pMax: 54.6, dec: 2, n200: 20, n300: 25, n450: 25, unc: 26 },
+      { label: '40mm', size: 40, unit: 'mm', tolW: 1.080, wDia: 4.5, wMin: 3.8, wMax: 5.2, tolP: 0.45, pSize: 50, pMin: 45, pMax: 57.5, dec: 2, n200: 15, n300: 25, n450: 25, unc: 26 },
+      { label: '50mm', size: 50, unit: 'mm', tolW: 1.344, wDia: 5.0, wMin: 4.3, wMax: 5.8, tolP: 0.55, pSize: 63, pMin: 56.5, pMax: 72.5, dec: 2, n200: 15, n300: 20, n450: 20, unc: 26 },
+      { label: '63mm', size: 63, unit: 'mm', tolW: 1.685, wDia: 5.6, wMin: 4.8, wMax: 6.4, tolP: 0.60, pSize: 80, pMin: 72, pMax: 92, dec: 2, n200: 15, n300: 20, n450: 20, unc: 26 },
+      { label: '75mm', size: 75, unit: 'mm', tolW: 1.970, wDia: 6.3, wMin: 5.4, wMax: 7.2, tolP: 0.70, pSize: 95, pMin: 85, pMax: 109, dec: 2, n200: 15, n300: 20, n450: 20, unc: 26 },
+      { label: '90mm', size: 90, unit: 'mm', tolW: 2.389, wDia: 6.3, wMin: 5.4, wMax: 7.2, tolP: 0.80, pSize: 112, pMin: 101, pMax: 129, dec: 2, n200: 10, n300: 15, n450: 20, unc: 26 },
+      { label: '100mm', size: 100, unit: 'mm', tolW: 2.649, wDia: 6.3, wMin: 5.4, wMax: 7.2, tolP: 0.85, pSize: 125, pMin: 113, pMax: 144, dec: 2, n200: 10, n300: 15, n450: 20, unc: 26 },
+      { label: '112mm', size: 112, unit: 'mm', tolW: 2.960, wDia: 8.0, wMin: 6.8, wMax: 9.2, tolP: 0.95, pSize: 140, pMin: 126, pMax: 161, dec: 2, n200: 10, n300: 15, n450: 20, unc: 26 },
+      { label: '125mm', size: 125, unit: 'mm', tolW: 3.296, wDia: 8.0, wMin: 6.8, wMax: 9.2, tolP: 1.00, pSize: 160, pMin: 143, pMax: 184, dec: 2, n200: 10, n300: 15, n450: 20, unc: 26 }
+    ];
+
+    const DEFAULT_IS460_TABLE = JSON.parse(JSON.stringify(IS460_TABLE));
+
+    function loadMasterSheetFromStorage() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY_IS460);
+        if (!saved) return;
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed) && parsed.length === IS460_TABLE.length) {
+          parsed.forEach((row, i) => Object.assign(IS460_TABLE[i], row));
+        }
+      } catch (_) {
+        // Ignore storage errors
+      }
+    }
+
+    function saveMasterSheetToStorage() {
+      try {
+        localStorage.setItem(STORAGE_KEY_IS460, JSON.stringify(IS460_TABLE));
+      } catch (_) {
+        // Ignore storage errors
+      }
+    }
+
+    function resetMasterSheetToDefault() {
+      DEFAULT_IS460_TABLE.forEach((row, i) => Object.assign(IS460_TABLE[i], JSON.parse(JSON.stringify(row))));
+      try {
+        localStorage.removeItem(STORAGE_KEY_IS460);
+      } catch (_) {
+        // Ignore storage errors
+      }
+      openMasterSheetModal();
+      generateAllTables(true);
+      showToast('IS: 460 master sheet reset to default!', 'info');
+    }
+
+    const tables = { T1: [], T2: [], T3: [], T4: [], T5: [] };
+    let activeTab = 'T1';
+    let showRawJson = false;
+
+    const TABLE_TITLES = {
+      T1: 'T1 — X-Axis & Y-Axis Directions (tableId: 106)',
+      T2: 'T2 — Calibration Results (tableId: 107)',
+      T3: 'T3 — Wire Diameter / Pitch (tableId: 115)',
+      T4: 'T4 — Type A Readings (tableId: 116)',
+      T5: 'T5 — Expanded Uncertainty (tableId: 117)'
+    };
+
+    function showToast(msg, type = 'success') {
+      const c = document.getElementById('toastContainer');
+      const el = document.createElement('div');
+      el.className = `${type === 'error' ? 'bg-rose-600' : type === 'info' ? 'bg-slate-800' : 'bg-emerald-600'} text-white px-4 py-2 rounded-xl shadow-lg text-xs font-medium pointer-events-auto transition-all duration-300`;
+      el.textContent = msg;
+      c.appendChild(el);
+      setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 300); }, 2400);
+    }
+
+    function populateNominalSelect() {
+      const sel = document.getElementById('nominalSelect');
+      sel.innerHTML = IS460_TABLE.map((r, i) =>
+        `<option value="${i}" ${r.label === '22.4mm' ? 'selected' : ''}>${r.label}</option>`
+      ).join('');
+    }
+
+    function calcStdDev(arr) {
+      if (arr.length < 2) return 0;
+      const mean = arr.reduce((a, b) => a + b, 0) / arr.length;
+      const variance = arr.reduce((sum, v) => sum + Math.pow(v - mean, 2), 0) / (arr.length - 1);
+      return Math.sqrt(variance);
+    }
+
+    function generateAllTables(syncFromSpec = false) {
+      const idx = Number(document.getElementById('nominalSelect').value) || 0;
+      const spec = IS460_TABLE[idx] || IS460_TABLE[0];
+      const sieveType = document.getElementById('sieveType').value;
+      const sieveDia = document.getElementById('sieveDia').value;
+      const now = new Date().toISOString();
+
+      const usePlate = sieveType === 'plate' && spec.tolP !== null;
+      const isMicron = spec.unit === 'µm';
+      const scale = isMicron ? 0.001 : 1;
+
+      const sizeVal = +(spec.size * scale).toFixed(6);
+      const tol = +((usePlate ? spec.tolP : spec.tolW) * scale).toFixed(6);
+      const wireNom = +((usePlate ? spec.pSize : spec.wDia) * scale).toFixed(6);
+      const wireMin = +((usePlate ? spec.pMin : spec.wMin) * scale).toFixed(6);
+      const wireMax = +((usePlate ? spec.pMax : spec.wMax) * scale).toFixed(6);
+      const unit = 'mm';
+      const dec = isMicron ? Math.max(3, spec.dec + 3) : spec.dec;
+      const lc = Math.pow(10, -dec);
+
+      if (syncFromSpec) {
+        const defaultCount = sieveDia === '200' ? spec.n200 : sieveDia === '450' ? spec.n450 : spec.n300;
+        document.getElementById('apertureCount').value = defaultCount;
+        document.getElementById('uncertaintyUm').value = spec.unc;
+      }
+
+      const count = Math.max(5, Math.min(300, Number(document.getElementById('apertureCount').value) || 30));
+      const uncVal = parseFloat(document.getElementById('uncertaintyUm').value) || spec.unc;
+
+      // Update Spec Pills
+      document.getElementById('specTol').textContent = `${tol} ${unit}`;
+      document.getElementById('specWireLabel').textContent = usePlate ? 'Pitch:' : 'Wire Dia:';
+      document.getElementById('specWire').textContent = `${wireNom} (${wireMin} - ${wireMax})`;
+      document.getElementById('specDec').textContent = dec;
+
+      // Generate realistic X and Y aperture clusters strictly within tolerance
+      const halfTol = tol * 0.65;
+      const xCenter = sizeVal + (Math.random() * 2 - 1) * halfTol;
+      const yCenter = sizeVal + (Math.random() * 2 - 1) * halfTol;
+
+      tables.T1 = [];
+      const xVals = [];
+      const yVals = [];
+
+      for (let i = 0; i < count; i++) {
+        const xv = +(xCenter + (Math.floor(Math.random() * 3) - 1) * lc).toFixed(dec);
+        const yv = +(yCenter + (Math.floor(Math.random() * 3) - 1) * lc).toFixed(dec);
+        xVals.push(xv);
+        yVals.push(yv);
+        tables.T1.push({
+          tableId: 106,
+          c1: xv.toFixed(dec),
+          c2: yv.toFixed(dec),
+          uncertainty: '$',
+          standardRanges: null,
+          supportiveRanges: null,
+          monitorDeviceRange: null,
+          typeBValues: '{}',
+          complianceStatus: 1,
+          lastModified: now
+        });
+      }
+
+      // T2: Calibration Results (tableId: 107)
+      const xMin = Math.min(...xVals);
+      const xMax = Math.max(...xVals);
+      const xAvg = xVals.reduce((a, b) => a + b, 0) / xVals.length;
+      const yMin = Math.min(...yVals);
+      const yMax = Math.max(...yVals);
+      const yAvg = yVals.reduce((a, b) => a + b, 0) / yVals.length;
+      const stdDev = calcStdDev([...xVals, ...yVals]);
+      const sdStr = stdDev.toFixed(4);
+      const tolStr = tol.toFixed(Math.max(2, dec));
+
+      tables.T2 = [
+        {
+          tableId: 107,
+          c1: String(sizeVal),
+          c2: 'Min. Aperture',
+          c3: xMin.toFixed(dec),
+          c4: yMin.toFixed(dec),
+          c5: tolStr,
+          c6: sdStr,
+          uncertainty: '$',
+          standardRanges: '167:1487',
+          supportiveRanges: '188:1764',
+          monitorDeviceRange: null,
+          typeBValues: JSON.stringify({ '83': `$${sdStr}#${unit}` }),
+          complianceStatus: 1,
+          lastModified: now
+        },
+        {
+          tableId: 107,
+          c1: String(sizeVal),
+          c2: 'Max. Aperture',
+          c3: xMax.toFixed(dec),
+          c4: yMax.toFixed(dec),
+          c5: tolStr,
+          c6: sdStr,
+          uncertainty: '$',
+          standardRanges: '167:1487',
+          supportiveRanges: '188:1764',
+          monitorDeviceRange: null,
+          typeBValues: JSON.stringify({ '83': `$${sdStr}#${unit}` }),
+          complianceStatus: 1,
+          lastModified: now
+        },
+        {
+          tableId: 107,
+          c1: String(sizeVal),
+          c2: 'Avg. Aperture',
+          c3: xAvg.toFixed(dec),
+          c4: yAvg.toFixed(dec),
+          c5: tolStr,
+          c6: sdStr,
+          uncertainty: '$',
+          standardRanges: '167:1487',
+          supportiveRanges: '188:1764',
+          monitorDeviceRange: null,
+          typeBValues: JSON.stringify({ '83': `$${sdStr}#${unit}` }),
+          complianceStatus: 1,
+          lastModified: now
+        }
+      ];
+
+      // T3: Wire Diameter / Pitch (tableId: 115)
+      const gen5 = (base) => {
+        const arr = [];
+        for (let i = 0; i < 5; i++) {
+          arr.push(+(base + (Math.random() < 0.45 ? 1 : 0) * lc).toFixed(dec));
+        }
+        return arr;
+      };
+      const wxBase = wireNom + (Math.random() * 2 - 1) * (wireMax - wireNom) * 0.35;
+      const wyBase = wireNom + (Math.random() * 2 - 1) * (wireMax - wireNom) * 0.35;
+      const wxArr = gen5(wxBase);
+      const wyArr = gen5(wyBase);
+      const wxAvg = wxArr.reduce((a, b) => a + b, 0) / 5;
+      const wyAvg = wyArr.reduce((a, b) => a + b, 0) / 5;
+      const tolRange = `${wireMin} - ${wireMax}`;
+
+      tables.T3 = [
+        {
+          tableId: 115,
+          c1: `_unit_${unit}`,
+          c2: '_unit_',
+          c3: `_unit_${unit}`,
+          c4: `_unit_${unit}`,
+          c5: `_unit_${unit}`,
+          c6: `_unit_${unit}`,
+          c7: `_unit_${unit}`,
+          c8: `_unit_${unit}`,
+          c9: `_unit_${unit}`,
+          uncertainty: '$null',
+          standardRanges: null,
+          supportiveRanges: null,
+          monitorDeviceRange: null,
+          typeBValues: '{}',
+          complianceStatus: 1,
+          lastModified: now
+        },
+        {
+          tableId: 115,
+          c1: String(wireNom),
+          c2: 'X',
+          c3: wxArr[0].toFixed(dec),
+          c4: wxArr[1].toFixed(dec),
+          c5: wxArr[2].toFixed(dec),
+          c6: wxArr[3].toFixed(dec),
+          c7: wxArr[4].toFixed(dec),
+          c8: `$${wxAvg.toFixed(dec)}`,
+          c9: tolRange,
+          uncertainty: '$',
+          standardRanges: null,
+          supportiveRanges: null,
+          monitorDeviceRange: null,
+          typeBValues: '{}',
+          complianceStatus: 1,
+          lastModified: now
+        },
+        {
+          tableId: 115,
+          c1: String(wireNom),
+          c2: 'Y',
+          c3: wyArr[0].toFixed(dec),
+          c4: wyArr[1].toFixed(dec),
+          c5: wyArr[2].toFixed(dec),
+          c6: wyArr[3].toFixed(dec),
+          c7: wyArr[4].toFixed(dec),
+          c8: `$${wyAvg.toFixed(dec)}`,
+          c9: tolRange,
+          uncertainty: '$',
+          standardRanges: null,
+          supportiveRanges: null,
+          monitorDeviceRange: null,
+          typeBValues: '{}',
+          complianceStatus: 1,
+          lastModified: now
+        },
+        {
+          tableId: 115,
+          c1: `_rh_Number of Measured Aperture :- ${count}`,
+          c2: '_rh_',
+          c3: '_rh_',
+          c4: '_rh_',
+          c5: '_rh_',
+          c6: '_rh_',
+          c7: '_rh_',
+          c8: '_rh_',
+          c9: '_rh_',
+          uncertainty: '$undefined',
+          standardRanges: null,
+          supportiveRanges: null,
+          monitorDeviceRange: null,
+          typeBValues: '{}',
+          complianceStatus: 1,
+          lastModified: now
+        }
+      ];
+
+      // T4: Type A Readings (tableId: 116)
+      const typeA5 = xVals.slice(0, 5);
+      tables.T4 = [
+        {
+          tableId: 116,
+          c1: `_unit_${unit}`,
+          c2: `_unit_${unit}`,
+          c3: `_unit_${unit}`,
+          c4: `_unit_${unit}`,
+          c5: `_unit_${unit}`,
+          c6: `_unit_${unit}`,
+          uncertainty: '_unit_µm',
+          standardRanges: null,
+          supportiveRanges: null,
+          monitorDeviceRange: null,
+          typeBValues: '{}',
+          complianceStatus: 1,
+          lastModified: now
+        },
+        {
+          tableId: 116,
+          c1: String(sizeVal),
+          c2: typeA5[0].toFixed(dec),
+          c3: typeA5[1].toFixed(dec),
+          c4: typeA5[2].toFixed(dec),
+          c5: typeA5[3].toFixed(dec),
+          c6: typeA5[4].toFixed(dec),
+          uncertainty: `$${uncVal.toFixed(2)}`,
+          standardRanges: '167:1487',
+          supportiveRanges: '188:1764',
+          monitorDeviceRange: null,
+          typeBValues: '{}',
+          complianceStatus: 1,
+          lastModified: now
+        }
+      ];
+
+      // T5: Expanded Uncertainty (tableId: 117)
+      tables.T5 = [
+        {
+          tableId: 117,
+          c1: 'Expanded Uncertainty : (±) µm',
+          c2: String(uncVal),
+          uncertainty: '$',
+          standardRanges: null,
+          supportiveRanges: null,
+          monitorDeviceRange: null,
+          typeBValues: '{}',
+          complianceStatus: 1,
+          lastModified: now
+        }
+      ];
+
+      // Update Export Card Counts
+      document.getElementById('cntT1').textContent = `${tables.T1.length} rows`;
+      document.getElementById('cntT2').textContent = `${tables.T2.length} rows`;
+      document.getElementById('cntT3').textContent = `${tables.T3.length} rows`;
+      document.getElementById('cntT4').textContent = `${tables.T4.length} rows`;
+      document.getElementById('cntT5').textContent = `${tables.T5.length} row`;
+
+      renderActiveTable();
+    }
+
+    function renderActiveTable() {
+      const rows = tables[activeTab] || [];
+      document.getElementById('activeTableTitle').textContent = TABLE_TITLES[activeTab];
+      document.getElementById('activeTableMeta').textContent = `${rows.length} row(s) — portal-ready JSON`;
+      document.getElementById('jsonPreviewText').value = JSON.stringify(rows, null, 2);
+
+      const tbl = document.getElementById('previewTable');
+      if (!rows.length) { tbl.innerHTML = ''; return; }
+
+      const cols = Object.keys(rows[0]).filter(k => k !== 'monitorDeviceRange' && k !== 'tableId');
+      let html = '<thead class="bg-slate-100 text-slate-700 border-b border-slate-200 sticky top-0"><tr>';
+      html += '<th class="px-3 py-2 border-r border-slate-200 text-[10px] uppercase">#</th>';
+      cols.forEach(c => {
+        html += `<th class="px-3 py-2 border-r border-slate-200 text-[10px] font-bold uppercase whitespace-nowrap">${c}</th>`;
+      });
+      html += '</tr></thead><tbody class="divide-y divide-slate-200">';
+
+      rows.forEach((r, i) => {
+        const isUnit = typeof r.c1 === 'string' && r.c1.startsWith('_unit_');
+        html += `<tr class="${isUnit ? 'bg-indigo-50/70 font-semibold text-indigo-900' : 'hover:bg-slate-50'}">`;
+        html += `<td class="px-3 py-1.5 border-r border-slate-200 font-mono-code text-slate-500">${i + 1}</td>`;
+        cols.forEach(c => {
+          const val = r[c] === null ? 'null' : String(r[c]);
+          html += `<td class="px-3 py-1.5 border-r border-slate-200 font-mono-code whitespace-nowrap ${r[c] === null ? 'text-slate-400 italic' : ''}">${val}</td>`;
+        });
+        html += '</tr>';
+      });
+      html += '</tbody>';
+      tbl.innerHTML = html;
+    }
+
+    function copyTableJson(key) {
+      const temp = document.createElement('textarea');
+      temp.value = JSON.stringify(tables[key] || [], null, 2);
+      temp.style.position = 'fixed';
+      temp.style.opacity = '0';
+      document.body.appendChild(temp);
+      temp.select();
+      try {
+        document.execCommand('copy');
+        showToast(`${key} JSON copied to clipboard!`);
+      } catch (_) {
+        showToast('Copy failed', 'error');
+      }
+      document.body.removeChild(temp);
+    }
+
+    function downloadTableJson(key) {
+      const rows = tables[key] || [];
+      const tid = rows[0]?.tableId ?? key;
+      const blob = new Blob([JSON.stringify(rows, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `sieve_${tid}_${key}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast(`Downloaded sieve_${tid}_${key}.json`);
+    }
+
+    // Safe event helper
+    function on(id, event, handler) {
+      const el = document.getElementById(id);
+      if (el) el.addEventListener(event, handler);
+    }
+
+    // Read-Only IS: 460 Master Sheet Modal Logic
+    const MS_FIELDS = ['size', 'unit', 'tolW', 'wDia', 'wMin', 'wMax', 'tolP', 'pSize', 'pMin', 'pMax', 'dec', 'n200', 'n300', 'n450', 'unc'];
+
+    function openMasterSheetModal() {
+      const tbody = document.getElementById('masterSheetBody');
+      if (!tbody) return;
+      tbody.innerHTML = IS460_TABLE.map((row) => {
+        let html = `<tr class="hover:bg-slate-50"><td class="px-2 py-1.5 border-r border-slate-200 font-semibold text-slate-800 whitespace-nowrap">${row.label}</td>`;
+        MS_FIELDS.forEach(f => {
+          const val = row[f] === null ? '—' : row[f];
+          html += `<td class="px-2 py-1.5 border-r border-slate-200 text-center font-mono-code text-[11px] ${row[f] === null ? 'text-slate-300' : 'text-slate-700'}">${val}</td>`;
+        });
+        html += '</tr>';
+        return html;
+      }).join('');
+      document.getElementById('masterSheetModal').classList.remove('hidden');
+    }
+
+    function closeMasterSheetModal() {
+      const m = document.getElementById('masterSheetModal');
+      if (m) m.classList.add('hidden');
+    }
+
+    on('btnOpenMasterSheet', 'click', openMasterSheetModal);
+    on('btnCloseMasterSheet', 'click', closeMasterSheetModal);
+    on('btnCancelMasterSheet', 'click', closeMasterSheetModal);
+    on('btnGenerateAll', 'click', () => { generateAllTables(false); showToast('Generated all 5 Test Sieve tables!'); });
+    on('sieveType', 'change', () => generateAllTables(false));
+    on('sieveDia', 'change', () => generateAllTables(true));
+    on('nominalSelect', 'change', () => generateAllTables(true));
+    on('apertureCount', 'change', () => generateAllTables(false));
+    on('uncertaintyUm', 'change', () => generateAllTables(false));
+
+    on('btnCopyCurrent', 'click', () => copyTableJson(activeTab));
+    on('btnDownloadCurrent', 'click', () => downloadTableJson(activeTab));
+
+    on('btnToggleJson', 'click', () => {
+      showRawJson = !showRawJson;
+      document.getElementById('tablePreviewWrap').classList.toggle('hidden', showRawJson);
+      document.getElementById('jsonPreviewWrap').classList.toggle('hidden', !showRawJson);
+      document.getElementById('btnToggleJson').textContent = showRawJson ? 'View Table' : 'View Raw JSON';
+    });
+
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        activeTab = btn.dataset.tab;
+        document.querySelectorAll('.tab-btn').forEach(b => {
+          b.className = b.dataset.tab === activeTab
+            ? 'tab-btn px-3.5 py-1.5 text-xs sm:text-sm font-semibold rounded-lg bg-white text-indigo-700 shadow-sm transition'
+            : 'tab-btn px-3.5 py-1.5 text-xs sm:text-sm font-semibold rounded-lg text-slate-600 hover:text-slate-900 transition';
+        });
+        renderActiveTable();
+      });
+    });
+
+    document.querySelectorAll('button[data-copy]').forEach(btn => {
+      btn.addEventListener('click', () => copyTableJson(btn.dataset.copy));
+    });
+    document.querySelectorAll('button[data-dl]').forEach(btn => {
+      btn.addEventListener('click', () => downloadTableJson(btn.dataset.dl));
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.altKey && (e.key === 'r' || e.key === 'R')) {
+        e.preventDefault();
+        generateAllTables(false);
+        showToast('Generated all 5 Test Sieve tables!');
+      }
+    });
+
+    // Init
+    populateNominalSelect();
+    generateAllTables(true);
+  </script>
+</body>
+</html>

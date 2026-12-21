@@ -1,0 +1,1114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Temperature Calibration Editor</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+    .font-mono-code {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    .table-scroll::-webkit-scrollbar {
+      height: 10px;
+      width: 10px;
+    }
+    .table-scroll::-webkit-scrollbar-track {
+      background: #f1f5f9;
+      border-radius: 6px;
+    }
+    .table-scroll::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 6px;
+      border: 2px solid #f1f5f9;
+    }
+    .table-scroll::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+    .sticky-col {
+      position: sticky;
+      left: 0;
+      z-index: 15;
+    }
+    .sticky-col-header {
+      position: sticky;
+      left: 0;
+      z-index: 25;
+    }
+    .sticky-shadow {
+      box-shadow: 4px 0 8px -4px rgba(15, 23, 42, 0.08);
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+
+  <!-- Top Header -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+    <div class="max-w-[1720px] mx-auto px-4 sm:px-6 py-3 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+      <div class="flex items-start sm:items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center shrink-0 shadow-sm">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3m0 0v3m0-3h3m-3 0H9m12 0a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-lg sm:text-xl font-bold text-slate-900 leading-tight">Temperature Calibration Editor</h1>
+          <div class="flex flex-wrap items-center gap-2 mt-1 text-xs text-slate-500">
+            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 font-medium">
+              Table ID: <strong id="metaTableId" class="text-slate-900">329</strong>
+            </span>
+            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 font-medium">
+              Rows: <strong id="metaRowCount" class="text-slate-900">7</strong>
+            </span>
+            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-medium">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+              $ prefixes preserved in export
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Primary Action Bar -->
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="btnImport" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-medium rounded-lg border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 transition shadow-sm">
+          Import / Paste JSON
+        </button>
+        <button id="btnCopyJson" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-medium rounded-lg border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 transition shadow-sm">
+          Copy JSON
+        </button>
+        <button id="btnDownloadJson" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-semibold rounded-lg bg-indigo-600 text-white hover:bg-indigo-700 transition shadow-sm">
+          Download .json
+        </button>
+        <button id="btnReset" type="button" title="Reset all Standard & UUC readings equal to each row's Set Point while keeping decimal places" class="inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-medium rounded-lg border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100 transition">
+          Reset to Set Point
+        </button>
+      </div>
+    </div>
+
+    <!-- Tabs -->
+    <div class="max-w-[1720px] mx-auto px-4 sm:px-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 pb-3">
+      <div class="inline-flex p-1 rounded-xl bg-slate-100 border border-slate-200 w-fit">
+        <button id="tabTable" type="button" class="px-4 py-1.5 text-sm font-medium rounded-lg bg-white text-indigo-700 shadow-sm transition">
+          Table Editor
+        </button>
+        <button id="tabJson" type="button" class="px-4 py-1.5 text-sm font-medium rounded-lg text-slate-600 hover:text-slate-900 transition">
+          Raw JSON Editor
+        </button>
+      </div>
+
+      <div id="tableToolbar" class="flex flex-wrap items-center gap-2.5">
+        <label class="inline-flex items-center gap-2 text-xs text-slate-600 cursor-pointer select-none bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 shadow-sm">
+          <input id="autoTimestampToggle" type="checkbox" class="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" checked />
+          <span>Auto-update <code class="text-[11px] bg-slate-100 px-1 py-0.5 rounded font-mono-code">lastModified</code></span>
+        </label>
+        <button id="btnAddRow" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs sm:text-sm font-medium rounded-lg bg-emerald-600 text-white hover:bg-emerald-700 transition shadow-sm">
+          + Add Row
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-[1720px] w-full mx-auto px-4 sm:px-6 py-4 space-y-4">
+
+    <!-- Table View Panel -->
+    <section id="panelTable" class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
+
+      <!-- Controls Toolbar -->
+      <div class="px-4 py-3 bg-gradient-to-r from-indigo-50/90 via-white to-slate-50 border-b border-indigo-100 flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2.5">
+          <!-- Unit Selector -->
+          <label class="flex items-center gap-1.5 bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs shadow-sm">
+            <span class="text-slate-500 font-semibold">Unit:</span>
+            <select id="unitSelect" class="bg-transparent text-indigo-700 font-bold focus:outline-none cursor-pointer">
+              <option value="°C" selected>°C</option>
+              <option value="°F">°F</option>
+              <option value="K">K</option>
+            </select>
+          </label>
+
+          <!-- Error Limit (in temperature unit) -->
+          <label class="flex items-center gap-1.5 bg-emerald-50 border border-emerald-200 rounded-lg px-2.5 py-1.5 text-xs text-emerald-800 font-medium shadow-sm" title="Maximum allowed error from Set Point in current unit">
+            <span>Max Error (&plusmn;<span class="unit-label-raw">°C</span>):</span>
+            <input id="maxErrorInput" type="number" step="0.1" min="0.01" max="100" value="1.0"
+              class="w-16 px-1.5 py-0.5 rounded border border-emerald-300 bg-white text-emerald-900 font-mono-code font-bold text-xs focus:outline-none focus:ring-2 focus:ring-emerald-400" />
+          </label>
+
+          <!-- Error Trend (Linearity) -->
+          <label class="flex items-center gap-1.5 bg-indigo-50 border border-indigo-200 rounded-lg px-2.5 py-1.5 text-xs shadow-sm">
+            <span class="text-indigo-800 font-semibold">Error Trend:</span>
+            <select id="errorTrendSelect" class="bg-transparent text-indigo-900 font-bold focus:outline-none cursor-pointer">
+              <option value="linear-auto" selected>Linear (Auto &plusmn;)</option>
+              <option value="linear-neg">Linear (&minus;)</option>
+              <option value="linear-pos">Linear (+)</option>
+              <option value="random">Random</option>
+            </select>
+          </label>
+        </div>
+
+        <!-- Two Auto-Generate Buttons -->
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="btnRefreshStd" type="button" title="Regenerate Standard Readings (m1–m5) ONLY"
+            class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-semibold rounded-xl bg-slate-800 text-white hover:bg-slate-900 transition shadow-sm">
+            <span class="text-base leading-none">↻</span>
+            <span>Refresh Std Only</span>
+          </button>
+          <button id="btnRefreshBoth" type="button" title="Regenerate BOTH Standard (m1–m5) & UUC (d1–d5) Readings (Alt+R)"
+            class="inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs sm:text-sm font-semibold rounded-xl bg-indigo-600 text-white hover:bg-indigo-700 transition shadow-sm">
+            <span class="text-base leading-none">↻</span>
+            <span>Refresh Both</span>
+            <kbd class="hidden sm:inline-block px-1.5 py-0.5 text-[10px] font-mono-code bg-indigo-500/80 rounded text-indigo-50">Alt+R</kbd>
+          </button>
+        </div>
+      </div>
+
+      <!-- Legend -->
+      <div class="px-4 py-2 bg-slate-50/80 border-b border-slate-200 flex flex-wrap items-center gap-4 text-[11px] text-slate-500">
+        <span><strong class="text-slate-700">Tip:</strong> <strong>Std LC</strong>, <strong>UUC LC</strong>, <strong>Std Err</strong>, <strong>UUC Err</strong>, and <strong>Check</strong> are UI-only and never exported to JSON.</span>
+        <span><code class="bg-slate-200/70 px-1 rounded font-mono-code">$</code> prefixes are hidden in the table and preserved automatically in export.</span>
+      </div>
+
+      <!-- Scrollable Table -->
+      <div class="table-scroll overflow-x-auto">
+        <table class="w-full text-left border-collapse text-xs">
+          <thead>
+            <tr class="bg-slate-200/70 text-slate-700 text-[11px] font-bold border-b border-slate-300">
+              <th rowspan="2" class="sticky-col-header sticky-shadow bg-slate-100 px-3 py-2.5 border-r border-slate-300 min-w-[118px] align-middle uppercase tracking-wider text-[10px] text-slate-600">
+                Row / Actions
+              </th>
+              <th rowspan="2" class="px-2 py-2 border-r border-slate-300 min-w-[84px] align-middle text-center">
+                <div>Set Point</div>
+                <div class="unit-label text-[10px] font-normal text-slate-500">(°C)</div>
+              </th>
+              <th rowspan="2" class="px-1.5 py-2 border-r border-slate-300 min-w-[74px] align-middle text-center bg-amber-50/70 text-amber-900">
+                <div>Std LC</div>
+                <div class="text-[9px] font-normal text-amber-700">(UI only)</div>
+              </th>
+              <th rowspan="2" class="px-1.5 py-2 border-r border-slate-300 min-w-[74px] align-middle text-center bg-amber-50/70 text-amber-900">
+                <div>UUC LC</div>
+                <div class="text-[9px] font-normal text-amber-700">(UI only)</div>
+              </th>
+              <th rowspan="2" class="px-1.5 py-2 border-r border-slate-300 min-w-[76px] align-middle text-center bg-indigo-50/70 text-indigo-900" title="Per-row Max Error for Standard readings in current unit (UI only)">
+                <div>Std Err</div>
+                <div class="text-[9px] font-normal text-indigo-600">(±<span class="unit-label-raw">°C</span>)</div>
+              </th>
+              <th rowspan="2" class="px-1.5 py-2 border-r border-slate-300 min-w-[76px] align-middle text-center bg-teal-50/70 text-teal-900" title="Per-row Max Error for UUC readings in current unit (UI only)">
+                <div>UUC Err</div>
+                <div class="text-[9px] font-normal text-teal-600">(±<span class="unit-label-raw">°C</span>)</div>
+              </th>
+              <th colspan="5" class="px-2 py-1.5 border-r border-slate-300 text-center bg-indigo-50/80 text-indigo-800 border-b border-indigo-200">
+                Standard Readings <span class="unit-label font-normal text-indigo-600">(°C)</span>
+              </th>
+              <th colspan="5" class="px-2 py-1.5 border-r border-slate-300 text-center bg-teal-50/80 text-teal-800 border-b border-teal-200">
+                UUC Readings <span class="unit-label font-normal text-teal-600">(°C)</span>
+              </th>
+              <th rowspan="2" class="px-2 py-2 border-r border-slate-300 min-w-[84px] align-middle text-center bg-slate-100">
+                <div>Avg Std</div>
+                <div class="text-[9px] font-normal text-slate-500">(c12)</div>
+              </th>
+              <th rowspan="2" class="px-2 py-2 border-r border-slate-300 min-w-[84px] align-middle text-center bg-slate-100">
+                <div>Avg UUC</div>
+                <div class="text-[9px] font-normal text-slate-500">(c13)</div>
+              </th>
+              <th rowspan="2" class="px-2 py-2 border-r border-slate-300 min-w-[80px] align-middle text-center bg-slate-100">
+                <div>Error</div>
+                <div class="text-[9px] font-normal text-slate-500">(c14)</div>
+              </th>
+              <th rowspan="2" class="px-2 py-2 border-r border-slate-300 min-w-[76px] align-middle text-center bg-emerald-50/70 text-emerald-800">
+                <div>Check</div>
+                <div class="text-[9px] font-normal text-emerald-600">(UI only)</div>
+              </th>
+              <th rowspan="2" class="px-2 py-2 border-r border-slate-300 min-w-[86px] align-middle text-center">
+                <div>Uncertainty</div>
+                <div class="text-[9px] font-normal text-slate-500">(±)</div>
+              </th>
+              <th rowspan="2" class="px-2 py-2 border-r border-slate-300 min-w-[100px] align-middle text-center text-[10px]">
+                standardRanges
+              </th>
+              <th rowspan="2" class="px-2 py-2 border-r border-slate-300 min-w-[104px] align-middle text-center text-[10px]">
+                supportiveRanges
+              </th>
+              <th rowspan="2" class="px-2 py-2 border-r border-slate-300 min-w-[96px] align-middle text-center text-[10px]">
+                Status
+              </th>
+              <th rowspan="2" class="px-2 py-2 min-w-[175px] align-middle text-center text-[10px]">
+                lastModified
+              </th>
+            </tr>
+            <tr class="border-b border-slate-300 text-[10px] font-semibold">
+              <th class="px-1.5 py-1 border-r border-slate-200 min-w-[74px] text-center bg-indigo-50/60 text-indigo-800">m1</th>
+              <th class="px-1.5 py-1 border-r border-slate-200 min-w-[74px] text-center bg-indigo-50/60 text-indigo-800">m2</th>
+              <th class="px-1.5 py-1 border-r border-slate-200 min-w-[74px] text-center bg-indigo-50/60 text-indigo-800">m3</th>
+              <th class="px-1.5 py-1 border-r border-slate-200 min-w-[74px] text-center bg-indigo-50/60 text-indigo-800">m4</th>
+              <th class="px-1.5 py-1 border-r border-slate-300 min-w-[74px] text-center bg-indigo-50/60 text-indigo-800">m5</th>
+              <th class="px-1.5 py-1 border-r border-slate-200 min-w-[70px] text-center bg-teal-50/60 text-teal-800">d1</th>
+              <th class="px-1.5 py-1 border-r border-slate-200 min-w-[70px] text-center bg-teal-50/60 text-teal-800">d2</th>
+              <th class="px-1.5 py-1 border-r border-slate-200 min-w-[70px] text-center bg-teal-50/60 text-teal-800">d3</th>
+              <th class="px-1.5 py-1 border-r border-slate-200 min-w-[70px] text-center bg-teal-50/60 text-teal-800">d4</th>
+              <th class="px-1.5 py-1 border-r border-slate-300 min-w-[70px] text-center bg-teal-50/60 text-teal-800">d5</th>
+            </tr>
+          </thead>
+          <tbody id="tableBody" class="divide-y divide-slate-200"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Raw JSON Panel -->
+    <section id="panelJson" class="hidden bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
+      <div class="px-4 py-3 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <span class="text-sm font-semibold text-slate-800">Raw JSON Editor</span>
+          <span id="jsonStatusBadge" class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-emerald-100 text-emerald-800">Valid JSON</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="btnFormatJson" type="button" class="px-2.5 py-1.5 text-xs font-medium rounded-lg border border-slate-300 bg-white text-slate-700 hover:bg-slate-50">Format</button>
+          <button id="btnApplyJson" type="button" class="px-3 py-1.5 text-xs font-medium rounded-lg bg-indigo-600 text-white hover:bg-indigo-700">Apply to Table</button>
+        </div>
+      </div>
+      <div id="jsonErrorBanner" class="hidden px-4 py-2 bg-rose-50 border-b border-rose-200 text-rose-700 text-xs font-mono-code"></div>
+      <textarea id="rawJsonTextarea" spellcheck="false" class="w-full h-[65vh] p-4 font-mono-code text-xs sm:text-sm text-slate-800 bg-slate-50/40 focus:outline-none resize-none leading-relaxed"></textarea>
+    </section>
+
+  </main>
+
+  <!-- Import Modal -->
+  <div id="importModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
+    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-2xl overflow-hidden flex flex-col max-h-[90vh]">
+      <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+        <h2 class="text-base font-bold text-slate-900">Import / Paste Temperature JSON</h2>
+        <button id="btnCloseImport" type="button" class="text-slate-400 hover:text-slate-600 p-1 rounded-lg">✕</button>
+      </div>
+      <div class="p-5 flex-1 overflow-y-auto space-y-3">
+        <label class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-300 bg-slate-50 text-slate-700 hover:bg-slate-100 cursor-pointer">
+          Choose .json file
+          <input id="importFileInput" type="file" accept=".json,application/json" class="hidden" />
+        </label>
+        <textarea id="importTextarea" rows="10" placeholder='[ { "tableId": 329, "c1": "_unit_°C", ... } ]' class="w-full p-3 font-mono-code text-xs border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none"></textarea>
+        <div id="importError" class="hidden text-xs text-rose-600 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2"></div>
+      </div>
+      <div class="px-5 py-3 bg-slate-50 border-t border-slate-200 flex items-center justify-end gap-2">
+        <button id="btnCancelImport" type="button" class="px-4 py-2 text-xs font-medium rounded-lg border border-slate-300 bg-white text-slate-700 hover:bg-slate-50">Cancel</button>
+        <button id="btnConfirmImport" type="button" class="px-4 py-2 text-xs font-medium rounded-lg bg-indigo-600 text-white hover:bg-indigo-700">Load Dataset</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <script>
+    const INITIAL_DATA = [
+      {
+        "tableId": 4,
+        "c1": "_unit_°C",
+        "c2": "_unit_°C",
+        "c3": "_unit_°C",
+        "c4": "_unit_°C",
+        "c5": "_unit_°C",
+        "c6": "_unit_°C",
+        "c7": "_unit_°C",
+        "c8": "_unit_°C",
+        "c9": "_unit_°C",
+        "c10": "_unit_°C",
+        "c11": "_unit_°C",
+        "c12": "_unit_°C",
+        "c13": "_unit_°C",
+        "c14": "_unit_°C",
+        "uncertainty": "_unit_°C",
+        "standardRanges": null,
+        "supportiveRanges": null,
+        "monitorDeviceRange": null,
+        "typeBValues": "{}",
+        "complianceStatus": 1,
+        "lastModified": "2025-05-02T07:33:42.000Z"
+      },
+      {
+        "tableId": 4,
+        "c1": "250",
+        "c2": "249.9",
+        "c3": "249.9",
+        "c4": "249.9",
+        "c5": "249.8",
+        "c6": "249.8",
+        "c7": "250.0",
+        "c8": "250.1",
+        "c9": "250.0",
+        "c10": "250.1",
+        "c11": "250.0",
+        "c12": "$249.9",
+        "c13": "$250.0",
+        "c14": "$0.1",
+        "uncertainty": "$2.50",
+        "standardRanges": "141:1262",
+        "supportiveRanges": "134:1227",
+        "monitorDeviceRange": null,
+        "typeBValues": "{}",
+        "complianceStatus": 1,
+        "lastModified": "2025-05-02T07:33:42.000Z"
+      },
+      {
+        "tableId": 4,
+        "c1": "500",
+        "c2": "499.9",
+        "c3": "499.8",
+        "c4": "499.9",
+        "c5": "499.8",
+        "c6": "499.9",
+        "c7": "500.2",
+        "c8": "500.1",
+        "c9": "500.2",
+        "c10": "500.1",
+        "c11": "500.1",
+        "c12": "$499.9",
+        "c13": "$500.1",
+        "c14": "$0.2",
+        "uncertainty": "$2.50",
+        "standardRanges": "141:1262",
+        "supportiveRanges": "134:1227",
+        "monitorDeviceRange": null,
+        "typeBValues": "{}",
+        "complianceStatus": 1,
+        "lastModified": "2025-05-02T07:33:42.000Z"
+      },
+      {
+        "tableId": 4,
+        "c1": "700",
+        "c2": "699.8",
+        "c3": "699.9",
+        "c4": "699.9",
+        "c5": "699.8",
+        "c6": "699.9",
+        "c7": "700.3",
+        "c8": "700.2",
+        "c9": "700.3",
+        "c10": "700.2",
+        "c11": "700.2",
+        "c12": "$699.9",
+        "c13": "$700.2",
+        "c14": "$0.3",
+        "uncertainty": "$2.50",
+        "standardRanges": "141:1262",
+        "supportiveRanges": "134:1227",
+        "monitorDeviceRange": null,
+        "typeBValues": "{}",
+        "complianceStatus": 1,
+        "lastModified": "2025-05-02T07:33:42.000Z"
+      },
+      {
+        "tableId": 4,
+        "c1": "900",
+        "c2": "899.8",
+        "c3": "899.7",
+        "c4": "899.8",
+        "c5": "899.8",
+        "c6": "899.7",
+        "c7": "900.2",
+        "c8": "900.3",
+        "c9": "900.2",
+        "c10": "900.3",
+        "c11": "900.2",
+        "c12": "$899.8",
+        "c13": "$900.2",
+        "c14": "$0.4",
+        "uncertainty": "$2.50",
+        "standardRanges": "141:1262",
+        "supportiveRanges": "134:1227",
+        "monitorDeviceRange": null,
+        "typeBValues": "{}",
+        "complianceStatus": 1,
+        "lastModified": "2025-05-02T07:33:42.000Z"
+      },
+      {
+        "tableId": 4,
+        "c1": "1200",
+        "c2": "1199.7",
+        "c3": "1199.7",
+        "c4": "1199.6",
+        "c5": "1199.6",
+        "c6": "1199.7",
+        "c7": "1200.3",
+        "c8": "1200.3",
+        "c9": "1200.2",
+        "c10": "1200.2",
+        "c11": "1200.2",
+        "c12": "$1199.7",
+        "c13": "$1200.2",
+        "c14": "$0.5",
+        "uncertainty": "$2.50",
+        "standardRanges": "141:1262",
+        "supportiveRanges": "134:1227",
+        "monitorDeviceRange": null,
+        "typeBValues": "{}",
+        "complianceStatus": 1,
+        "lastModified": "2025-05-02T07:33:42.000Z"
+      }
+    ];
+
+    const LC_OPTIONS = [0.001, 0.01, 0.1, 0.5, 1, 2, 5];
+    const STD_FIELDS = ['c2', 'c3', 'c4', 'c5', 'c6'];
+    const UUC_FIELDS = ['c7', 'c8', 'c9', 'c10', 'c11'];
+    const DOLLAR_FIELDS = new Set(['c12', 'c13', 'c14', 'uncertainty']);
+
+    const deepClone = (o) => JSON.parse(JSON.stringify(o));
+
+    let data = deepClone(INITIAL_DATA);
+    let stdLeastCounts = [];
+    let uucLeastCounts = [];
+    let stdErrorVals = [];
+    let uucErrorVals = [];
+
+    function stripDollar(val) {
+      if (val === null || val === undefined) return '';
+      return String(val).replace(/^\$/, '');
+    }
+
+    function escapeHtml(str) {
+      if (str === null || str === undefined) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function isUnitRow(idx) {
+      const r = data[idx];
+      return r && typeof r.c1 === 'string' && r.c1.startsWith('_unit_');
+    }
+
+    function decimalsOf(strOrNum) {
+      const s = stripDollar(strOrNum).trim();
+      const dot = s.indexOf('.');
+      return dot === -1 ? 0 : s.length - dot - 1;
+    }
+
+    function lcToDecimals(lc) {
+      const s = String(lc);
+      const dot = s.indexOf('.');
+      return dot === -1 ? 0 : s.length - dot - 1;
+    }
+
+    function getMaxErrorVal() {
+      const val = parseFloat(document.getElementById('maxErrorInput').value);
+      return (!Number.isNaN(val) && val > 0) ? val : 1.0;
+    }
+
+    function getRowStdErrVal(idx) {
+      const v = stdErrorVals[idx];
+      return (typeof v === 'number' && !Number.isNaN(v) && v > 0) ? v : getMaxErrorVal();
+    }
+
+    function getRowUucErrVal(idx) {
+      const v = uucErrorVals[idx];
+      return (typeof v === 'number' && !Number.isNaN(v) && v > 0) ? v : getMaxErrorVal();
+    }
+
+    function detectLCFromValue(val, fallback) {
+      const d = decimalsOf(val);
+      if (d >= 3) return 0.001;
+      if (d === 2) return 0.01;
+      if (d === 1) return 0.1;
+      if (d === 0) return 1;
+      return fallback;
+    }
+
+    function initRowControlsFromData(rows) {
+      stdLeastCounts = rows.map(r => (typeof r.c1 === 'string' && r.c1.startsWith('_unit_')) ? 0.1 : detectLCFromValue(r.c2, 0.1));
+      uucLeastCounts = rows.map(r => (typeof r.c1 === 'string' && r.c1.startsWith('_unit_')) ? 1 : detectLCFromValue(r.c7, 1));
+      const defaultErr = getMaxErrorVal();
+      stdErrorVals = rows.map(() => defaultErr);
+      uucErrorVals = rows.map(() => defaultErr);
+    }
+
+    function maybeAutoTimestamp(idx) {
+      if (document.getElementById('autoTimestampToggle').checked && data[idx]) {
+        data[idx].lastModified = new Date().toISOString();
+      }
+    }
+
+    function showToast(msg, type = 'success') {
+      const c = document.getElementById('toastContainer');
+      const el = document.createElement('div');
+      el.className = `${type === 'error' ? 'bg-rose-600' : type === 'info' ? 'bg-slate-800' : 'bg-emerald-600'} text-white px-4 py-2 rounded-xl shadow-lg text-xs font-medium pointer-events-auto transition-all duration-300`;
+      el.textContent = msg;
+      c.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        setTimeout(() => el.remove(), 300);
+      }, 2400);
+    }
+
+    function updateMeta() {
+      document.getElementById('metaTableId').textContent = data[0]?.tableId ?? '-';
+      document.getElementById('metaRowCount').textContent = data.length;
+    }
+
+    function syncRawJsonFromData() {
+      document.getElementById('rawJsonTextarea').value = JSON.stringify(data, null, 2);
+      setJsonValidity(true);
+    }
+
+    function setJsonValidity(ok, msg = '') {
+      const b = document.getElementById('jsonStatusBadge');
+      const e = document.getElementById('jsonErrorBanner');
+      if (ok) {
+        b.textContent = 'Valid JSON';
+        b.className = 'inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-emerald-100 text-emerald-800';
+        e.classList.add('hidden');
+      } else {
+        b.textContent = 'Invalid JSON';
+        b.className = 'inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-rose-100 text-rose-800';
+        e.textContent = msg;
+        e.classList.remove('hidden');
+      }
+    }
+
+    function applyUnit(newUnit) {
+      document.querySelectorAll('.unit-label').forEach(el => el.textContent = `(${newUnit})`);
+      document.querySelectorAll('.unit-label-raw').forEach(el => el.textContent = newUnit);
+      data.forEach((row, idx) => {
+        if (isUnitRow(idx)) {
+          for (let i = 1; i <= 14; i++) row[`c${i}`] = `_unit_${newUnit}`;
+          row.uncertainty = `_unit_${newUnit}`;
+          maybeAutoTimestamp(idx);
+        }
+      });
+      syncRawJsonFromData();
+      renderTable();
+      showToast(`Unit updated to ${newUnit}`, 'info');
+    }
+
+    function syncUnitFromData() {
+      const uRow = data.find(r => typeof r.c1 === 'string' && r.c1.startsWith('_unit_'));
+      if (uRow) {
+        const u = uRow.c1.replace(/^_unit_/, '');
+        const sel = document.getElementById('unitSelect');
+        if ([...sel.options].some(o => o.value === u)) sel.value = u;
+        document.querySelectorAll('.unit-label').forEach(el => el.textContent = `(${u})`);
+        document.querySelectorAll('.unit-label-raw').forEach(el => el.textContent = u);
+      }
+    }
+
+    function recalculateRow(idx) {
+      const row = data[idx];
+      if (!row || isUnitRow(idx)) return;
+
+      const stdNums = STD_FIELDS.map(f => parseFloat(stripDollar(row[f]))).filter(n => !Number.isNaN(n));
+      const uucNums = UUC_FIELDS.map(f => parseFloat(stripDollar(row[f]))).filter(n => !Number.isNaN(n));
+
+      const stdDec = lcToDecimals(stdLeastCounts[idx] ?? 0.1);
+      const uucDec = lcToDecimals(uucLeastCounts[idx] ?? 1);
+      const errDec = Math.max(stdDec, uucDec);
+
+      if (stdNums.length) {
+        const avgStd = stdNums.reduce((a, b) => a + b, 0) / stdNums.length;
+        row.c12 = '$' + avgStd.toFixed(stdDec);
+      }
+      if (uucNums.length) {
+        const avgUuc = uucNums.reduce((a, b) => a + b, 0) / uucNums.length;
+        row.c13 = '$' + avgUuc.toFixed(uucDec);
+      }
+      const aStd = parseFloat(stripDollar(row.c12));
+      const aUuc = parseFloat(stripDollar(row.c13));
+      if (!Number.isNaN(aStd) && !Number.isNaN(aUuc)) {
+        row.c14 = '$' + (aUuc - aStd).toFixed(errDec);
+      }
+    }
+
+    function genSeries(center, lc, spreadCounts) {
+      const dec = lcToDecimals(lc);
+      const baseInt = Math.round(center / lc);
+      const arr = [];
+
+      // When least count is >= 1 (whole numbers), all 5 readings at a single point stay identical
+      if (lc >= 1) {
+        const val = (baseInt * lc).toFixed(dec);
+        for (let i = 0; i < 5; i++) arr.push(val);
+        return arr;
+      }
+
+      // For decimal least counts (e.g. 0.1, 0.01, 0.001), vary only between base and base ± 1 LC
+      const stepDir = Math.random() < 0.5 ? 1 : -1;
+      for (let i = 0; i < 5; i++) {
+        const offset = Math.random() < 0.4 ? stepDir : 0;
+        arr.push(((baseInt + offset) * lc).toFixed(dec));
+      }
+      return arr;
+    }
+
+    function generateRow(rowIdx, mode = 'std', stdTargetDelta = null, uucTargetDelta = null) {
+      const row = data[rowIdx];
+      if (!row || isUnitRow(rowIdx)) return false;
+
+      const sp = parseFloat(stripDollar(row.c1));
+      if (Number.isNaN(sp)) return false;
+
+      const stdLC = stdLeastCounts[rowIdx] ?? 0.1;
+      const uucLC = uucLeastCounts[rowIdx] ?? 1;
+      const stdLimit = getRowStdErrVal(rowIdx);
+      const uucLimit = getRowUucErrVal(rowIdx);
+
+      // Direct, predictable offset: stays strictly within each row's Std Err / UUC Err
+      if (mode === 'both') {
+        const uDelta = (uucTargetDelta !== null)
+          ? Math.max(-uucLimit, Math.min(uucLimit, uucTargetDelta))
+          : ((Math.random() * 2 - 1) * uucLimit);
+        const uVals = genSeries(sp + uDelta, uucLC, 1);
+        UUC_FIELDS.forEach((f, i) => { row[f] = uVals[i]; });
+      }
+
+      const sDelta = (stdTargetDelta !== null)
+        ? Math.max(-stdLimit, Math.min(stdLimit, stdTargetDelta))
+        : ((Math.random() * 2 - 1) * stdLimit);
+      const sVals = genSeries(sp + sDelta, stdLC, 2);
+      STD_FIELDS.forEach((f, i) => { row[f] = sVals[i]; });
+
+      recalculateRow(rowIdx);
+      maybeAutoTimestamp(rowIdx);
+      return true;
+    }
+
+    function refreshAll(mode = 'std') {
+      const trend = document.getElementById('errorTrendSelect').value;
+
+      const rowsMeta = [];
+      for (let i = 0; i < data.length; i++) {
+        if (isUnitRow(i)) continue;
+        const sp = parseFloat(stripDollar(data[i].c1));
+        if (!Number.isNaN(sp)) rowsMeta.push({ idx: i, sp });
+      }
+      rowsMeta.sort((a, b) => a.sp - b.sp);
+
+      let count = 0;
+      if (trend === 'random') {
+        rowsMeta.forEach(({ idx }) => { if (generateRow(idx, mode, null, null)) count++; });
+      } else {
+        const sign = trend === 'linear-auto' ? (Math.random() < 0.5 ? -1 : 1) : (trend === 'linear-neg' ? -1 : 1);
+
+        rowsMeta.forEach(({ idx }, pos) => {
+          const stdLimit = getRowStdErrVal(idx);
+          const uucLimit = getRowUucErrVal(idx);
+          const progress = rowsMeta.length > 1 ? (pos + 1) / rowsMeta.length : 1;
+
+          // Std goes to one side (-sign), UUC goes to opposite side (+sign) so Error (c14 = UUC - Std) is clean & linear
+          const targetStd = -sign * stdLimit * progress;
+          const targetUuc = (mode === 'both') ? (sign * uucLimit * progress) : null;
+
+          if (generateRow(idx, mode, targetStd, targetUuc)) count++;
+        });
+      }
+
+      syncRawJsonFromData();
+      renderTable();
+      showToast(`Refreshed ${mode === 'both' ? 'Std & UUC' : 'Std Only'} for ${count} row(s) (${trend})`);
+    }
+
+    function resetAllToSetPoint() {
+      let count = 0;
+      data.forEach((row, idx) => {
+        if (isUnitRow(idx)) return;
+        const sp = parseFloat(stripDollar(row.c1));
+        if (Number.isNaN(sp)) return;
+
+        const stdDec = lcToDecimals(stdLeastCounts[idx] ?? 0.1);
+        const uucDec = lcToDecimals(uucLeastCounts[idx] ?? 1);
+
+        STD_FIELDS.forEach(f => { row[f] = sp.toFixed(stdDec); });
+        UUC_FIELDS.forEach(f => { row[f] = sp.toFixed(uucDec); });
+
+        recalculateRow(idx);
+        maybeAutoTimestamp(idx);
+        count++;
+      });
+      syncRawJsonFromData();
+      renderTable();
+      showToast(`Reset ${count} row(s) equal to Set Point (decimals kept)`, 'info');
+    }
+
+    function renderTable() {
+      const tbody = document.getElementById('tableBody');
+      tbody.innerHTML = '';
+
+      data.forEach((row, idx) => {
+        const unitRow = isUnitRow(idx);
+        const tr = document.createElement('tr');
+        tr.className = unitRow ? 'bg-indigo-50/70' : 'bg-white hover:bg-slate-50/80 transition-colors';
+        const stickyBg = unitRow ? 'bg-indigo-50' : 'bg-white';
+
+        let html = `
+          <td class="sticky-col sticky-shadow ${stickyBg} px-2.5 py-1.5 border-r border-slate-200 align-middle">
+            <div class="flex items-center justify-between gap-1">
+              <span class="font-bold text-xs ${unitRow ? 'text-indigo-700' : 'text-slate-700'}">#${idx + 1}</span>
+              <div class="flex items-center gap-0.5">
+                ${!unitRow ? `
+                  <button type="button" data-action="refresh-std-row" data-row="${idx}" title="Refresh Std (m1–m5) only" class="px-1.5 py-0.5 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 text-[10px] font-bold">S↻</button>
+                  <button type="button" data-action="refresh-both-row" data-row="${idx}" title="Refresh Both Std & UUC" class="px-1.5 py-0.5 rounded bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-[10px] font-bold">B↻</button>
+                ` : ''}
+                <button type="button" data-action="duplicate" data-row="${idx}" title="Duplicate row" class="p-1 rounded hover:bg-slate-200 text-slate-400 hover:text-indigo-600 text-[11px]">⧉</button>
+                <button type="button" data-action="delete" data-row="${idx}" title="Delete row" class="p-1 rounded hover:bg-rose-100 text-slate-400 hover:text-rose-600 text-[11px]">✕</button>
+              </div>
+            </div>
+          </td>
+        `;
+
+        // c1: Set Point
+        html += `<td class="px-1 py-1 border-r border-slate-200"><input type="text" data-row="${idx}" data-field="c1" value="${escapeHtml(row.c1)}" class="w-full px-1.5 py-1 text-center rounded border border-transparent hover:border-slate-300 focus:border-indigo-500 focus:bg-white bg-transparent font-mono-code text-xs font-semibold" /></td>`;
+
+        // Std LC, UUC LC, Std Err, UUC Err (UI-only)
+        if (unitRow) {
+          html += `<td class="border-r border-slate-200 text-center text-slate-400">—</td>`;
+          html += `<td class="border-r border-slate-200 text-center text-slate-400">—</td>`;
+          html += `<td class="border-r border-slate-200 text-center text-slate-400">—</td>`;
+          html += `<td class="border-r border-slate-200 text-center text-slate-400">—</td>`;
+        } else {
+          const sLC = stdLeastCounts[idx] ?? 0.1;
+          const uLC = uucLeastCounts[idx] ?? 1;
+          const sErr = getRowStdErrVal(idx);
+          const uErr = getRowUucErrVal(idx);
+          html += `
+            <td class="px-1 py-1 border-r border-slate-200 bg-amber-50/40">
+              <select data-row="${idx}" data-std-lc="true" class="w-full px-1 py-0.5 rounded border border-amber-200 bg-white text-amber-900 font-mono-code text-[11px] font-semibold">
+                ${LC_OPTIONS.map(o => `<option value="${o}" ${o === sLC ? 'selected' : ''}>${o}</option>`).join('')}
+              </select>
+            </td>
+            <td class="px-1 py-1 border-r border-slate-200 bg-amber-50/40">
+              <select data-row="${idx}" data-uuc-lc="true" class="w-full px-1 py-0.5 rounded border border-amber-200 bg-white text-amber-900 font-mono-code text-[11px] font-semibold">
+                ${LC_OPTIONS.map(o => `<option value="${o}" ${o === uLC ? 'selected' : ''}>${o}</option>`).join('')}
+              </select>
+            </td>
+            <td class="px-1 py-1 border-r border-slate-200 bg-indigo-50/30">
+              <input type="number" step="0.1" min="0.01" max="100" data-row="${idx}" data-std-err="true" value="${sErr}"
+                class="w-full px-1 py-0.5 text-center rounded border border-indigo-200 bg-white text-indigo-900 font-mono-code text-[11px] font-semibold focus:outline-none focus:ring-1 focus:ring-indigo-400" />
+            </td>
+            <td class="px-1 py-1 border-r border-slate-200 bg-teal-50/30">
+              <input type="number" step="0.1" min="0.01" max="100" data-row="${idx}" data-uuc-err="true" value="${uErr}"
+                class="w-full px-1 py-0.5 text-center rounded border border-teal-200 bg-white text-teal-900 font-mono-code text-[11px] font-semibold focus:outline-none focus:ring-1 focus:ring-teal-400" />
+            </td>
+          `;
+        }
+
+        // m1-m5 (c2-c6)
+        STD_FIELDS.forEach(f => {
+          html += `<td class="px-1 py-1 border-r border-slate-200 bg-indigo-50/15"><input type="text" data-row="${idx}" data-field="${f}" value="${escapeHtml(row[f])}" class="w-full px-1 py-1 text-center rounded border border-transparent hover:border-indigo-300 focus:border-indigo-500 focus:bg-white bg-transparent font-mono-code text-xs" /></td>`;
+        });
+
+        // d1-d5 (c7-c11)
+        UUC_FIELDS.forEach(f => {
+          html += `<td class="px-1 py-1 border-r border-slate-200 bg-teal-50/15"><input type="text" data-row="${idx}" data-field="${f}" value="${escapeHtml(row[f])}" class="w-full px-1 py-1 text-center rounded border border-transparent hover:border-teal-300 focus:border-teal-500 focus:bg-white bg-transparent font-mono-code text-xs" /></td>`;
+        });
+
+        // c12, c13, c14 ($ hidden visually, preserved in export)
+        ['c12', 'c13', 'c14'].forEach(f => {
+          const disp = unitRow ? row[f] : stripDollar(row[f]);
+          html += `<td class="px-1 py-1 border-r border-slate-200 bg-slate-50/60"><input type="text" data-row="${idx}" data-field="${f}" value="${escapeHtml(disp)}" class="w-full px-1 py-1 text-center rounded border border-transparent hover:border-slate-300 focus:border-indigo-500 focus:bg-white bg-transparent font-mono-code text-xs text-slate-700" /></td>`;
+        });
+
+        // UI-only Limit Check badge
+        let checkHtml = '<span class="text-slate-400">—</span>';
+        if (!unitRow) {
+          const err = parseFloat(stripDollar(row.c14));
+          if (!Number.isNaN(err)) {
+            const limit = Math.max(getRowStdErrVal(idx), getRowUucErrVal(idx));
+            const ok = Math.abs(err) <= limit + 1e-9;
+            checkHtml = `<span class="inline-flex px-1.5 py-0.5 rounded-full text-[10px] font-semibold font-mono-code ${ok ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-700'}">${ok ? 'OK' : 'HIGH'}</span>`;
+          }
+        }
+        html += `<td class="px-1.5 py-1 border-r border-slate-200 text-center bg-emerald-50/20">${checkHtml}</td>`;
+
+        // uncertainty
+        const uncDisp = unitRow ? row.uncertainty : stripDollar(row.uncertainty);
+        html += `<td class="px-1 py-1 border-r border-slate-200"><input type="text" data-row="${idx}" data-field="uncertainty" value="${escapeHtml(uncDisp)}" class="w-full px-1 py-1 text-center rounded border border-transparent hover:border-slate-300 focus:border-indigo-500 focus:bg-white bg-transparent font-mono-code text-xs" /></td>`;
+
+        // standardRanges & supportiveRanges
+        ['standardRanges', 'supportiveRanges'].forEach(f => {
+          const isNull = row[f] === null;
+          html += `<td class="px-1 py-1 border-r border-slate-200"><input type="text" data-row="${idx}" data-field="${f}" value="${isNull ? '' : escapeHtml(row[f])}" placeholder="null" class="w-full px-1.5 py-1 text-center rounded border border-transparent hover:border-slate-300 focus:border-indigo-500 focus:bg-white bg-transparent font-mono-code text-[11px] ${isNull ? 'italic text-slate-400' : 'text-slate-700'}" /></td>`;
+        });
+
+        // complianceStatus
+        const isPass = Number(row.complianceStatus) === 1;
+        html += `
+          <td class="px-1 py-1 border-r border-slate-200">
+            <select data-row="${idx}" data-field="complianceStatus" class="w-full px-1.5 py-1 rounded border text-[11px] font-semibold ${isPass ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-rose-50 text-rose-700 border-rose-200'}">
+              <option value="1" ${isPass ? 'selected' : ''}>1 — Pass</option>
+              <option value="0" ${!isPass ? 'selected' : ''}>0 — Fail</option>
+            </select>
+          </td>
+        `;
+
+        // lastModified
+        html += `<td class="px-1 py-1"><input type="text" data-row="${idx}" data-field="lastModified" value="${escapeHtml(row.lastModified)}" class="w-full px-1.5 py-1 rounded border border-transparent hover:border-slate-300 focus:border-indigo-500 focus:bg-white bg-transparent font-mono-code text-[10px] text-slate-600" /></td>`;
+
+        tr.innerHTML = html;
+        tbody.appendChild(tr);
+      });
+
+      updateMeta();
+    }
+
+    // Events
+    const tbody = document.getElementById('tableBody');
+    tbody.addEventListener('change', (e) => {
+      const t = e.target;
+      const idx = Number(t.dataset.row);
+      if (Number.isNaN(idx) || !data[idx]) return;
+
+      if (t.dataset.stdLc === 'true') {
+        stdLeastCounts[idx] = parseFloat(t.value);
+        generateRow(idx, 'std');
+        syncRawJsonFromData();
+        renderTable();
+        showToast(`Row #${idx + 1} Std LC = ${stdLeastCounts[idx]}`, 'info');
+        return;
+      }
+      if (t.dataset.uucLc === 'true') {
+        uucLeastCounts[idx] = parseFloat(t.value);
+        generateRow(idx, 'both');
+        syncRawJsonFromData();
+        renderTable();
+        showToast(`Row #${idx + 1} UUC LC = ${uucLeastCounts[idx]}`, 'info');
+        return;
+      }
+      if (t.dataset.stdErr === 'true') {
+        const val = parseFloat(t.value);
+        stdErrorVals[idx] = (!Number.isNaN(val) && val > 0) ? val : getMaxErrorVal();
+        generateRow(idx, 'std');
+        syncRawJsonFromData();
+        renderTable();
+        showToast(`Row #${idx + 1} Std Err = ±${stdErrorVals[idx]} ${document.getElementById('unitSelect').value}`, 'info');
+        return;
+      }
+      if (t.dataset.uucErr === 'true') {
+        const val = parseFloat(t.value);
+        uucErrorVals[idx] = (!Number.isNaN(val) && val > 0) ? val : getMaxErrorVal();
+        generateRow(idx, 'both');
+        syncRawJsonFromData();
+        renderTable();
+        showToast(`Row #${idx + 1} UUC Err = ±${uucErrorVals[idx]} ${document.getElementById('unitSelect').value}`, 'info');
+        return;
+      }
+
+      const f = t.dataset.field;
+      if (!f) return;
+      const unitRow = isUnitRow(idx);
+
+      if (f === 'complianceStatus') {
+        data[idx][f] = Number(t.value);
+      } else if (f === 'standardRanges' || f === 'supportiveRanges') {
+        data[idx][f] = t.value.trim() === '' ? null : t.value;
+      } else if (DOLLAR_FIELDS.has(f) && !unitRow) {
+        const clean = stripDollar(t.value.trim());
+        data[idx][f] = clean === '' ? '' : '$' + clean;
+      } else {
+        data[idx][f] = t.value;
+        if (!unitRow && (STD_FIELDS.includes(f) || UUC_FIELDS.includes(f))) {
+          recalculateRow(idx);
+        }
+      }
+      if (f !== 'lastModified') maybeAutoTimestamp(idx);
+      syncRawJsonFromData();
+      renderTable();
+    });
+
+    tbody.addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-action]');
+      if (!btn) return;
+      const action = btn.dataset.action;
+      const idx = Number(btn.dataset.row);
+      if (action === 'refresh-std-row') {
+        generateRow(idx, 'std');
+        syncRawJsonFromData();
+        renderTable();
+        showToast(`Row #${idx + 1} Standard readings refreshed`);
+      } else if (action === 'refresh-both-row') {
+        generateRow(idx, 'both');
+        syncRawJsonFromData();
+        renderTable();
+        showToast(`Row #${idx + 1} Std & UUC refreshed`);
+      } else if (action === 'duplicate') {
+        const copy = deepClone(data[idx]);
+        copy.lastModified = new Date().toISOString();
+        data.splice(idx + 1, 0, copy);
+        stdLeastCounts.splice(idx + 1, 0, stdLeastCounts[idx] ?? 0.1);
+        uucLeastCounts.splice(idx + 1, 0, uucLeastCounts[idx] ?? 1);
+        stdErrorVals.splice(idx + 1, 0, stdErrorVals[idx] ?? getMaxErrorVal());
+        uucErrorVals.splice(idx + 1, 0, uucErrorVals[idx] ?? getMaxErrorVal());
+        syncRawJsonFromData();
+        renderTable();
+      } else if (action === 'delete') {
+        data.splice(idx, 1);
+        stdLeastCounts.splice(idx, 1);
+        uucLeastCounts.splice(idx, 1);
+        stdErrorVals.splice(idx, 1);
+        uucErrorVals.splice(idx, 1);
+        syncRawJsonFromData();
+        renderTable();
+      }
+    });
+
+    document.getElementById('unitSelect').addEventListener('change', (e) => applyUnit(e.target.value));
+    document.getElementById('btnRefreshStd').addEventListener('click', () => refreshAll('std'));
+    document.getElementById('btnRefreshBoth').addEventListener('click', () => refreshAll('both'));
+    document.getElementById('maxErrorInput').addEventListener('change', () => {
+      const val = getMaxErrorVal();
+      stdErrorVals = data.map(() => val);
+      uucErrorVals = data.map(() => val);
+      refreshAll('both');
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.altKey && (e.key === 'r' || e.key === 'R')) { e.preventDefault(); refreshAll('both'); }
+    });
+
+    document.getElementById('btnAddRow').addEventListener('click', () => {
+      const tableId = data[0]?.tableId ?? 329;
+      data.push({
+        tableId,
+        c1: "100",
+        c2: "100.0", c3: "100.0", c4: "100.0", c5: "100.0", c6: "100.0",
+        c7: "100", c8: "100", c9: "100", c10: "100", c11: "100",
+        c12: "$100.0", c13: "$100", c14: "$0.0",
+        uncertainty: "$2.69",
+        standardRanges: null, supportiveRanges: null, monitorDeviceRange: null,
+        typeBValues: "{}",
+        complianceStatus: 1,
+        lastModified: new Date().toISOString()
+      });
+      stdLeastCounts.push(0.1);
+      uucLeastCounts.push(1);
+      stdErrorVals.push(getMaxErrorVal());
+      uucErrorVals.push(getMaxErrorVal());
+      syncRawJsonFromData();
+      renderTable();
+      showToast('Added new row');
+    });
+
+    // Tabs
+    const tabTable = document.getElementById('tabTable');
+    const tabJson = document.getElementById('tabJson');
+    function switchTab(t) {
+      if (t === 'table') {
+        tabTable.className = 'px-4 py-1.5 text-sm font-medium rounded-lg bg-white text-indigo-700 shadow-sm transition';
+        tabJson.className = 'px-4 py-1.5 text-sm font-medium rounded-lg text-slate-600 hover:text-slate-900 transition';
+        document.getElementById('panelTable').classList.remove('hidden');
+        document.getElementById('panelJson').classList.add('hidden');
+        document.getElementById('tableToolbar').classList.remove('hidden');
+        renderTable();
+      } else {
+        tabJson.className = 'px-4 py-1.5 text-sm font-medium rounded-lg bg-white text-indigo-700 shadow-sm transition';
+        tabTable.className = 'px-4 py-1.5 text-sm font-medium rounded-lg text-slate-600 hover:text-slate-900 transition';
+        document.getElementById('panelTable').classList.add('hidden');
+        document.getElementById('panelJson').classList.remove('hidden');
+        document.getElementById('tableToolbar').classList.add('hidden');
+        syncRawJsonFromData();
+      }
+    }
+    tabTable.addEventListener('click', () => switchTab('table'));
+    tabJson.addEventListener('click', () => switchTab('json'));
+
+    const rawTa = document.getElementById('rawJsonTextarea');
+    rawTa.addEventListener('input', () => {
+      try {
+        const parsed = JSON.parse(rawTa.value);
+        if (!Array.isArray(parsed)) { setJsonValidity(false, 'Root JSON must be an array.'); return; }
+        data = parsed;
+        initRowControlsFromData(data);
+        syncUnitFromData();
+        setJsonValidity(true);
+        updateMeta();
+      } catch (err) {
+        setJsonValidity(false, err.message);
+      }
+    });
+    document.getElementById('btnFormatJson').addEventListener('click', () => {
+      try { rawTa.value = JSON.stringify(JSON.parse(rawTa.value), null, 2); setJsonValidity(true); }
+      catch (err) { setJsonValidity(false, err.message); }
+    });
+    document.getElementById('btnApplyJson').addEventListener('click', () => {
+      try {
+        const parsed = JSON.parse(rawTa.value);
+        if (!Array.isArray(parsed)) throw new Error('Must be an array.');
+        data = parsed;
+        initRowControlsFromData(data);
+        syncUnitFromData();
+        switchTab('table');
+        showToast('Applied JSON to table');
+      } catch (err) {
+        setJsonValidity(false, err.message);
+        showToast('Invalid JSON', 'error');
+      }
+    });
+
+    // Copy, Download, Reset
+    document.getElementById('btnCopyJson').addEventListener('click', () => {
+      const temp = document.createElement('textarea');
+      temp.value = JSON.stringify(data, null, 2);
+      temp.style.position = 'fixed';
+      temp.style.opacity = '0';
+      document.body.appendChild(temp);
+      temp.select();
+      try { document.execCommand('copy'); showToast('Copied portal-ready JSON!'); }
+      catch (_) { showToast('Copy failed', 'error'); }
+      document.body.removeChild(temp);
+    });
+    document.getElementById('btnDownloadJson').addEventListener('click', () => {
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `temperature_table_${data[0]?.tableId ?? 'data'}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('Downloaded .json file');
+    });
+    document.getElementById('btnReset').addEventListener('click', resetAllToSetPoint);
+
+    // Import Modal
+    const importModal = document.getElementById('importModal');
+    document.getElementById('btnImport').addEventListener('click', () => {
+      document.getElementById('importError').classList.add('hidden');
+      document.getElementById('importTextarea').value = '';
+      importModal.classList.remove('hidden');
+    });
+    document.getElementById('btnCloseImport').addEventListener('click', () => importModal.classList.add('hidden'));
+    document.getElementById('btnCancelImport').addEventListener('click', () => importModal.classList.add('hidden'));
+    document.getElementById('importFileInput').addEventListener('change', (e) => {
+      const f = e.target.files[0];
+      if (!f) return;
+      const r = new FileReader();
+      r.onload = (ev) => { document.getElementById('importTextarea').value = ev.target.result; };
+      r.readAsText(f);
+    });
+    document.getElementById('btnConfirmImport').addEventListener('click', () => {
+      try {
+        const parsed = JSON.parse(document.getElementById('importTextarea').value.trim());
+        if (!Array.isArray(parsed)) throw new Error('JSON must be an array.');
+        data = deepClone(parsed);
+        initRowControlsFromData(data);
+        syncUnitFromData();
+        syncRawJsonFromData();
+        renderTable();
+        importModal.classList.add('hidden');
+        showToast(`Loaded ${data.length} row(s)`);
+      } catch (err) {
+        const eEl = document.getElementById('importError');
+        eEl.textContent = err.message;
+        eEl.classList.remove('hidden');
+      }
+    });
+
+    // Init
+    initRowControlsFromData(data);
+    syncUnitFromData();
+    renderTable();
+    syncRawJsonFromData();
+  </script>
+</body>
+</html>

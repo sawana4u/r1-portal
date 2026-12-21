@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Clamp Meter Calibration Editor</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; }
+    .font-mono-code { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+    .table-scroll::-webkit-scrollbar { height: 8px; width: 8px; }
+    .table-scroll::-webkit-scrollbar-track { background: #f1f5f9; border-radius: 6px; }
+    .table-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 6px; }
+    .table-scroll::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+
+  <!-- Header -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+    <div class="max-w-[1720px] mx-auto px-4 sm:px-6 py-3 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-teal-600 text-white flex items-center justify-center shrink-0 shadow-sm">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-lg sm:text-xl font-bold text-slate-900 leading-tight">Clamp Meter Calibration Editor</h1>
+          <div class="flex flex-wrap items-center gap-2 mt-0.5 text-xs text-slate-500">
+            <span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 font-medium">Table ID: <strong id="metaTableId">75</strong></span>
+            <span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 font-medium">Readings: <strong id="metaReadings">0</strong></span>
+            <span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-medium">$ prefixes preserved</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="btnImport" type="button" class="px-3 py-2 text-xs sm:text-sm font-medium rounded-lg border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 transition shadow-sm">
+          Import / Paste JSON
+        </button>
+        <button id="btnCopyJson" type="button" class="px-3 py-2 text-xs sm:text-sm font-medium rounded-lg border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 transition shadow-sm">
+          Copy JSON
+        </button>
+        <button id="btnDownloadJson" type="button" class="px-3.5 py-2 text-xs sm:text-sm font-semibold rounded-lg bg-slate-800 text-white hover:bg-slate-900 transition shadow-sm">
+          Download .json
+        </button>
+        <button id="btnGenerate" type="button" class="inline-flex items-center gap-1.5 px-4 py-2 text-xs sm:text-sm font-semibold rounded-lg bg-teal-600 text-white hover:bg-teal-700 transition shadow-sm">
+          <span class="text-base leading-none">↻</span>
+          <span>Generate Readings</span>
+          <kbd class="hidden sm:inline-block px-1.5 py-0.5 text-[10px] font-mono-code bg-teal-500/80 rounded text-teal-50">Alt+R</kbd>
+        </button>
+      </div>
+    </div>
+
+    <!-- Preset & Generator Controls -->
+    <div class="max-w-[1720px] mx-auto px-4 sm:px-6 pb-3 flex flex-wrap items-end gap-3">
+      <label class="flex flex-col gap-1 text-xs">
+        <span class="font-semibold text-slate-600">Clamp Meter Preset (30+ Models)</span>
+        <select id="modelSelect" class="px-3 py-2 rounded-lg border border-slate-300 bg-white font-semibold text-teal-700 focus:outline-none focus:ring-2 focus:ring-teal-500 min-w-[290px]">
+          <optgroup label="Fluke Clamp Meters">
+            <option value="fluke_323" selected>Fluke 323 / 324 / 325 (400 A AC/DC)</option>
+            <option value="fluke_376">Fluke 375 FC / 376 FC (1000 A AC/DC)</option>
+            <option value="fluke_302">Fluke 302+ / 303 / 305 (400–1000 A AC)</option>
+          </optgroup>
+          <optgroup label="Meco & Kusam-Meco">
+            <option value="meco_360">Meco 360 / 360B (1000 A AC)</option>
+            <option value="meco_27a">Meco 27A / 27A+ (1000 A AC/DC)</option>
+            <option value="meco_1080">Meco 1080 / 1080B (1000 A AC)</option>
+            <option value="kusam_km2745">Kusam-Meco KM-2745 / KM-2775 (1000 A AC/DC)</option>
+            <option value="kusam_km900">Kusam-Meco KM-900 / KM-910 (1000 A AC)</option>
+            <option value="kusam_km2719">Kusam-Meco KM-2719 / KM-2720 (600 A AC/DC)</option>
+          </optgroup>
+          <optgroup label="Hioki & UNI-T">
+            <option value="hioki_3280">Hioki 3280-10F / 3280-20F (1000 A AC)</option>
+            <option value="hioki_cm4371">Hioki CM4371 / CM4373 (600–2000 A AC/DC)</option>
+            <option value="hioki_cm3289">Hioki CM3289 (1000 A AC TRMS)</option>
+            <option value="unit_ut202">UNI-T UT202+ / UT202A+ (600 A AC)</option>
+            <option value="unit_ut204">UNI-T UT204+ / UT204R (600 A AC/DC)</option>
+            <option value="unit_ut210e">UNI-T UT210E Mini (100 A AC/DC)</option>
+            <option value="unit_ut206">UNI-T UT206A+ / UT208A+ (1000 A AC/DC)</option>
+          </optgroup>
+          <optgroup label="HTC, Metravi, Sanwa & Others">
+            <option value="htc_cm2000">HTC CM-2000 / CM-2050 (1000 A AC/DC)</option>
+            <option value="htc_cm2025">HTC CM-2025 / CM-2040 (600 A AC)</option>
+            <option value="metravi_dit99">Metravi DIT-99 / DIT-99B (1000 A AC/DC)</option>
+            <option value="metravi_12">Metravi 12 / 14 / 16 (1000 A AC)</option>
+            <option value="sanwa_dcm400">Sanwa DCM400 / DCM400AD (400 A AC/DC)</option>
+            <option value="sanwa_dcm600">Sanwa DCM600DR (600 A AC/DC)</option>
+            <option value="mastech_ms2108">Mastech MS2108 / MS2108A (400 A AC/DC)</option>
+            <option value="mastech_ms2015">Mastech MS2015B (1000 A AC)</option>
+            <option value="extech_ma440">Extech MA440 / MA443 (400 A AC/DC)</option>
+            <option value="extech_ma620">Extech MA620 / MA640 (600 A AC/DC)</option>
+            <option value="brymen_bm079">Brymen BM079 / BM089 (600 A AC/DC)</option>
+            <option value="keysight_u1211a">Keysight U1211A / U1212A (1000 A AC/DC)</option>
+            <option value="rishabh_c2000">Rishabh Clamp 2000 / C-1000 (1000 A AC/DC)</option>
+            <option value="motwane_cm400">Motwane CM-400 / CM-1000 (1000 A AC/DC)</option>
+          </optgroup>
+        </select>
+      </label>
+
+      <label class="flex flex-col gap-1 text-xs">
+        <span class="font-semibold text-slate-600">Points / Range</span>
+        <select id="pointsPerRange" class="px-3 py-2 rounded-lg border border-slate-300 bg-white font-semibold text-teal-700 focus:outline-none focus:ring-2 focus:ring-teal-500">
+          <option value="3" selected>3 Points (10/50/90%)</option>
+          <option value="4">4 Points</option>
+          <option value="5">5 Points</option>
+          <option value="6">6 Points</option>
+          <option value="7">7 Points</option>
+        </select>
+      </label>
+
+      <label class="flex flex-col gap-1 text-xs">
+        <span class="font-semibold text-slate-600">Error Mode</span>
+        <select id="errorMode" class="px-3 py-2 rounded-lg border border-slate-300 bg-white font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-500">
+          <option value="mixed" selected>Auto (± per range)</option>
+          <option value="pos">Positive (+)</option>
+          <option value="neg">Negative (−)</option>
+          <option value="zero">Near Zero (0 ± 1 LC)</option>
+        </select>
+      </label>
+
+      <label class="flex flex-col gap-1 text-xs">
+        <span class="font-semibold text-slate-600">Spec Usage (%)</span>
+        <input id="specUsagePct" type="number" min="5" max="95" step="5" value="55"
+          class="w-24 px-3 py-2 rounded-lg border border-slate-300 bg-white font-mono-code font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-teal-500" />
+      </label>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-[1720px] w-full mx-auto px-4 sm:px-6 py-4 space-y-4">
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <div class="inline-flex p-1 rounded-xl bg-slate-200/70 border border-slate-200">
+        <button id="tabTable" type="button" class="px-4 py-1.5 text-xs sm:text-sm font-semibold rounded-lg bg-white text-teal-700 shadow-sm transition">Table Preview</button>
+        <button id="tabJson" type="button" class="px-4 py-1.5 text-xs sm:text-sm font-semibold rounded-lg text-slate-600 hover:text-slate-900 transition">Raw JSON</button>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="btnAddRh" type="button" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-700 text-white hover:bg-slate-800 transition shadow-sm">+ Range Header</button>
+        <button id="btnAddUnit" type="button" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-teal-100 text-teal-800 border border-teal-200 hover:bg-teal-200 transition">+ Unit Row</button>
+        <button id="btnAddRow" type="button" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-emerald-600 text-white hover:bg-emerald-700 transition shadow-sm">+ Reading Row</button>
+      </div>
+    </div>
+
+    <!-- Table Preview -->
+    <section id="panelTable" class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+      <div class="table-scroll overflow-x-auto max-h-[68vh]">
+        <table class="w-full text-left border-collapse text-xs">
+          <thead class="bg-slate-100 text-slate-700 sticky top-0 z-10 border-b border-slate-300">
+            <tr class="text-[10px] uppercase tracking-wider">
+              <th class="px-2 py-2.5 border-r border-slate-200 text-center w-10">#</th>
+              <th class="px-2 py-2.5 border-r border-slate-200 min-w-[96px] text-center">Set Value (c1)</th>
+              <th class="px-2 py-2.5 border-r border-slate-200 min-w-[74px] text-center bg-teal-50/70">m1 (c2)</th>
+              <th class="px-2 py-2.5 border-r border-slate-200 min-w-[74px] text-center bg-teal-50/70">m2 (c3)</th>
+              <th class="px-2 py-2.5 border-r border-slate-200 min-w-[74px] text-center bg-teal-50/70">m3 (c4)</th>
+              <th class="px-2 py-2.5 border-r border-slate-200 min-w-[74px] text-center bg-teal-50/70">m4 (c5)</th>
+              <th class="px-2 py-2.5 border-r border-slate-200 min-w-[74px] text-center bg-teal-50/70">m5 (c6)</th>
+              <th class="px-2 py-2.5 border-r border-slate-200 min-w-[72px] text-center bg-amber-50/70">LC (c7)</th>
+              <th class="px-2 py-2.5 border-r border-slate-200 min-w-[80px] text-center bg-slate-50">Avg (c8)</th>
+              <th class="px-2 py-2.5 border-r border-slate-200 min-w-[78px] text-center bg-slate-50">Error (c9)</th>
+              <th class="px-2 py-2.5 border-r border-slate-200 min-w-[76px] text-center">Unc (±%)</th>
+              <th class="px-2 py-2.5 text-center w-16">Act</th>
+            </tr>
+          </thead>
+          <tbody id="tableBody" class="divide-y divide-slate-200"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Raw JSON Panel -->
+    <section id="panelJson" class="hidden bg-slate-900 rounded-2xl border border-slate-800 shadow-sm overflow-hidden p-4">
+      <textarea id="rawJsonText" readonly class="w-full h-[65vh] bg-transparent text-slate-100 font-mono-code text-xs leading-relaxed focus:outline-none resize-none"></textarea>
+    </section>
+  </main>
+
+  <!-- Import Modal -->
+  <div id="importModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
+    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-2xl overflow-hidden flex flex-col max-h-[90vh]">
+      <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+        <h2 class="text-base font-bold text-slate-900">Import / Paste Clamp Meter JSON</h2>
+        <button id="btnCloseImport" type="button" class="text-slate-400 hover:text-slate-600 p-1 rounded-lg">✕</button>
+      </div>
+      <div class="p-5 flex-1 overflow-y-auto space-y-3">
+        <label class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-300 bg-slate-50 text-slate-700 hover:bg-slate-100 cursor-pointer">
+          Choose .json file
+          <input id="importFileInput" type="file" accept=".json,application/json" class="hidden" />
+        </label>
+        <textarea id="importTextarea" rows="10" placeholder='[ { "tableId": 76, ... } ]' class="w-full p-3 font-mono-code text-xs border border-slate-300 rounded-xl focus:ring-2 focus:ring-teal-500 outline-none"></textarea>
+        <div id="importError" class="hidden text-xs text-rose-600 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2"></div>
+      </div>
+      <div class="px-5 py-3 bg-slate-50 border-t border-slate-200 flex items-center justify-end gap-2">
+        <button id="btnCancelImport" type="button" class="px-4 py-2 text-xs font-medium rounded-lg border border-slate-300 bg-white text-slate-700 hover:bg-slate-50">Cancel</button>
+        <button id="btnConfirmImport" type="button" class="px-4 py-2 text-xs font-medium rounded-lg bg-teal-600 text-white hover:bg-teal-700">Load Dataset</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <script>
+    const RH_UNC = '_rh_#%#%#%#%#%#%#%#%#%#%#%#%#%#%#%#%#%#%#%#%#%#%#%#%#%#%#%#%#%#%#%#%#%#%#%#%#%#%#%#%#%#%#%#%#%#%#%#%#%#%#%#%#%#%#%#%#%#%#%#%#%#%#%#%#%#%#%#%#%#%#%#%#####%#%#%#%#%#%#%#%#%#%#%#%#%#%#%#%#%#%#%';
+
+    const CLAMP_BASE = [
+      // AC Current @ 50 Hz (Scope Sr. 1–4)
+      { header: 'AC Current @ 50 Hz (0 to 330 µA)', unit: 'µA', lc: 0.1, pts: [40, 180, 300], accPct: 2.0, accDig: 5, unc: [0.57, 0.35, 0.18] },
+      { header: 'AC Current @ 50 Hz (0 to 330 mA)', unit: 'mA', lc: 0.1, pts: [33, 180, 300], accPct: 2.0, accDig: 5, unc: [0.18, 0.10, 0.06] },
+      { header: 'AC Current @ 50 Hz (0 to 20 A)', unit: 'A', lc: 0.01, pts: [2, 10, 18], accPct: 2.0, accDig: 5, unc: [0.18, 0.10, 0.06] },
+      { header: 'AC Current @ 50 Hz (0 to 1000 A)', unit: 'A', lc: 0.1, pts: [100, 500, 900], accPct: 2.0, accDig: 5, unc: [0.78, 0.50, 0.35] },
+      // AC Voltage @ 50 Hz (Scope Sr. 5–6)
+      { header: 'AC Voltage @ 50 Hz (0 to 330 mV)', unit: 'mV', lc: 0.1, pts: [33, 165, 300], accPct: 1.5, accDig: 5, unc: [2.50, 0.50, 0.05] },
+      { header: 'AC Voltage @ 50 Hz (0 to 1000 V)', unit: 'V', lc: 1, pts: [100, 500, 900], accPct: 1.5, accDig: 5, unc: [0.06, 0.055, 0.05] },
+      // DC Current (Scope Sr. 7–10)
+      { header: 'DC Current (0 to 330 µA)', unit: 'µA', lc: 0.1, pts: [33, 165, 300], accPct: 2.0, accDig: 5, unc: [2.40, 0.50, 0.07] },
+      { header: 'DC Current (0 to 330 mA)', unit: 'mA', lc: 0.1, pts: [33, 180, 300], accPct: 2.0, accDig: 5, unc: [0.07, 0.05, 0.03] },
+      { header: 'DC Current (0 to 20 A)', unit: 'A', lc: 0.01, pts: [2, 10, 18], accPct: 2.0, accDig: 5, unc: [0.13, 0.06, 0.03] },
+      { header: 'DC Current (0 to 1000 A)', unit: 'A', lc: 0.1, pts: [100, 500, 900], accPct: 2.0, accDig: 5, unc: [0.20, 0.20, 0.20] },
+      // Resistance (Scope Sr. 11–15)
+      { header: 'Resistance (0 to 330 Ω)', unit: 'Ω', lc: 0.1, pts: [33, 165, 300], accPct: 1.0, accDig: 5, unc: [0.48, 0.15, 0.02] },
+      { header: 'Resistance (0 to 3.3 kΩ)', unit: 'kΩ', lc: 0.001, pts: [0.5, 1.8, 3.0], accPct: 1.0, accDig: 5, unc: [0.04, 0.03, 0.02] },
+      { header: 'Resistance (0 to 330 kΩ)', unit: 'kΩ', lc: 0.1, pts: [33, 165, 300], accPct: 1.0, accDig: 5, unc: [0.04, 0.04, 0.04] },
+      { header: 'Resistance (0 to 300 MΩ)', unit: 'MΩ', lc: 0.01, pts: [30, 150, 270], accPct: 2.0, accDig: 5, unc: [0.58, 0.25, 0.04] },
+      { header: 'Resistance (0 to 1000 MΩ)', unit: 'MΩ', lc: 1, pts: [350, 650, 900], accPct: 3.0, accDig: 5, unc: [2.14, 1.20, 0.58] },
+      // DC Voltage (Scope Sr. 16–17)
+      { header: 'DC Voltage (0 to 330 mV)', unit: 'mV', lc: 0.1, pts: [33, 165, 300], accPct: 1.0, accDig: 3, unc: [0.80, 0.15, 0.019] },
+      { header: 'DC Voltage (0 to 1000 V)', unit: 'V', lc: 1, pts: [100, 500, 900], accPct: 1.0, accDig: 3, unc: [0.019, 0.012, 0.007] },
+      // Capacitance @ 1 kHz (Scope Sr. 18)
+      { header: 'Capacitance @ 1 kHz (0 to 100 µF)', unit: 'µF', lc: 0.1, pts: [10, 50, 90], accPct: 3.0, accDig: 5, unc: [1.16, 1.16, 1.16] },
+      // Frequency (Scope Sr. 19–21)
+      { header: 'Frequency (0 to 45 Hz)', unit: 'Hz', lc: 0.1, pts: [5, 22, 40], accPct: 0.5, accDig: 2, unc: [0.60, 0.15, 0.017] },
+      { header: 'Frequency (0 to 1000 Hz)', unit: 'Hz', lc: 0.1, pts: [100, 500, 900], accPct: 0.5, accDig: 2, unc: [0.017, 0.012, 0.008] },
+      { header: 'Frequency (0 to 1000 kHz)', unit: 'kHz', lc: 0.1, pts: [100, 500, 900], accPct: 0.5, accDig: 2, unc: [0.008, 0.007, 0.006] }
+    ];
+
+    let data = [];
+    let tableId = 75;
+
+    function lcDec(lc) {
+      const s = String(lc);
+      const dot = s.indexOf('.');
+      return dot === -1 ? 0 : s.length - dot - 1;
+    }
+
+    function stripDollar(v) {
+      return v == null ? '' : String(v).replace(/^\$/, '');
+    }
+
+    function escapeHtml(s) {
+      return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function showToast(msg, type = 'success') {
+      const c = document.getElementById('toastContainer');
+      const el = document.createElement('div');
+      el.className = `${type === 'error' ? 'bg-rose-600' : type === 'info' ? 'bg-slate-800' : 'bg-emerald-600'} text-white px-4 py-2 rounded-xl shadow-lg text-xs font-medium pointer-events-auto transition-all duration-300`;
+      el.textContent = msg;
+      c.appendChild(el);
+      setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 300); }, 2200);
+    }
+
+    function generateFromPreset() {
+      const errMode = document.getElementById('errorMode').value;
+      const usage = Math.max(5, Math.min(95, Number(document.getElementById('specUsagePct').value) || 55)) / 100;
+      const numPts = Math.max(3, Math.min(7, Number(document.getElementById('pointsPerRange')?.value) || 3));
+      const now = new Date().toISOString();
+
+      data = [];
+      CLAMP_BASE.forEach((rng) => {
+        const dec = lcDec(rng.lc);
+        data.push({
+          tableId,
+          c1: `_rh_${rng.header}`,
+          c2: '_rh_', c3: '_rh_', c4: '_rh_', c5: '_rh_', c6: '_rh_', c7: '_rh_', c8: '_rh_', c9: '_rh_',
+          uncertainty: RH_UNC,
+          standardRanges: null, supportiveRanges: null, monitorDeviceRange: null,
+          typeBValues: '{"60":"_rh_"}', complianceStatus: 1, lastModified: now
+        });
+        data.push({
+          tableId,
+          c1: `_unit_${rng.unit}`,
+          c2: `_unit_${rng.unit}`, c3: `_unit_${rng.unit}`, c4: `_unit_${rng.unit}`, c5: `_unit_${rng.unit}`,
+          c6: `_unit_${rng.unit}`, c7: `_unit_${rng.unit}`, c8: `_unit_${rng.unit}`, c9: `_unit_${rng.unit}`,
+          uncertainty: '_unit_%',
+          standardRanges: null, supportiveRanges: null, monitorDeviceRange: null,
+          typeBValues: JSON.stringify({ '60': `_unit_${rng.unit}` }), complianceStatus: 1, lastModified: now
+        });
+
+        const sign = errMode === 'pos' ? 1 : errMode === 'neg' ? -1 : errMode === 'zero' ? 0 : (Math.random() < 0.5 ? 1 : -1);
+
+        let ptsToUse = rng.pts;
+        if (numPts !== 3 && rng.pts.length >= 2) {
+          const pMin = rng.pts[0];
+          const pMax = rng.pts[rng.pts.length - 1];
+          ptsToUse = [];
+          for (let k = 0; k < numPts; k++) {
+            const val = pMin + ((pMax - pMin) * k) / (numPts - 1);
+            ptsToUse.push(Number(val.toFixed(Math.max(2, dec))));
+          }
+        }
+
+        ptsToUse.forEach((pt, idx) => {
+          const maxErr = pt * (rng.accPct / 100) + rng.accDig * rng.lc;
+          const targetOffset = sign === 0 ? 0 : sign * maxErr * usage * ((idx + 1) / ptsToUse.length);
+          const baseInt = Math.round((pt + targetOffset) / rng.lc);
+          const mVals = [];
+          const stepDir = Math.random() < 0.5 ? 1 : -1;
+          for (let i = 0; i < 5; i++) {
+            const off = rng.lc >= 1 ? 0 : (Math.random() < 0.4 ? stepDir : 0);
+            mVals.push((baseInt + off) * rng.lc);
+          }
+          const avg = mVals.reduce((a, b) => a + b, 0) / 5;
+          const err = avg - pt;
+          const uncVal = rng.unc ? (rng.unc[Math.min(idx, rng.unc.length - 1)] ?? 0.05) : 0.05;
+
+          data.push({
+            tableId,
+            c1: pt.toFixed(Math.max(3, dec)),
+            c2: mVals[0].toFixed(dec),
+            c3: mVals[1].toFixed(dec),
+            c4: mVals[2].toFixed(dec),
+            c5: mVals[3].toFixed(dec),
+            c6: mVals[4].toFixed(dec),
+            c7: String(rng.lc),
+            c8: '$' + avg.toFixed(dec),
+            c9: '$' + err.toFixed(dec),
+            uncertainty: '$' + Number(uncVal).toFixed(3),
+            standardRanges: null, supportiveRanges: null, monitorDeviceRange: null,
+            typeBValues: JSON.stringify({ '60': `${rng.lc}#${rng.unit}` }),
+            complianceStatus: 1,
+            lastModified: now
+          });
+        });
+      });
+
+      renderTable();
+      showToast(`Generated ${data.length} clamp meter rows!`);
+    }
+
+    function renderTable() {
+      const tbody = document.getElementById('tableBody');
+      const rawText = document.getElementById('rawJsonText');
+      rawText.value = JSON.stringify(data, null, 2);
+
+      const readingCount = data.filter(r => typeof r.c1 === 'string' && !r.c1.startsWith('_rh_') && !r.c1.startsWith('_unit_')).length;
+      document.getElementById('metaTableId').textContent = data[0]?.tableId ?? tableId;
+      document.getElementById('metaReadings').textContent = readingCount;
+
+      let html = '';
+      data.forEach((r, idx) => {
+        const isRh = typeof r.c1 === 'string' && r.c1.startsWith('_rh_');
+        const isUnit = typeof r.c1 === 'string' && r.c1.startsWith('_unit_');
+
+        if (isRh) {
+          const title = r.c1.replace(/^_rh_/, '');
+          html += `<tr class="bg-slate-800 text-white">
+            <td class="px-2 py-1.5 text-center font-mono-code text-[10px] text-slate-400">${idx + 1}</td>
+            <td colspan="10" class="px-2 py-1.5">
+              <input type="text" data-idx="${idx}" data-field="c1" data-prefix="_rh_" value="${escapeHtml(title)}"
+                class="w-full bg-transparent text-white font-semibold text-xs focus:outline-none focus:bg-slate-700 px-1.5 py-0.5 rounded" />
+            </td>
+            <td class="px-2 py-1.5 text-center">
+              <button type="button" data-del="${idx}" class="text-rose-300 hover:text-rose-100 font-bold text-xs px-1.5">✕</button>
+            </td>
+          </tr>`;
+          return;
+        }
+
+        if (isUnit) {
+          const u = r.c1.replace(/^_unit_/, '');
+          html += `<tr class="bg-teal-50/80 text-teal-900 font-semibold">
+            <td class="px-2 py-1 text-center font-mono-code text-[10px] text-teal-500">${idx + 1}</td>
+            <td colspan="9" class="px-2 py-1">
+              <div class="flex items-center gap-2">
+                <span class="text-[10px] uppercase text-teal-600">Unit:</span>
+                <input type="text" data-idx="${idx}" data-unit-all="true" value="${escapeHtml(u)}"
+                  class="w-24 bg-white border border-teal-200 rounded px-2 py-0.5 font-mono-code text-xs text-teal-800" />
+              </div>
+            </td>
+            <td class="px-2 py-1 text-center font-mono-code text-xs">%</td>
+            <td class="px-2 py-1 text-center">
+              <button type="button" data-del="${idx}" class="text-rose-500 hover:text-rose-700 font-bold text-xs px-1.5">✕</button>
+            </td>
+          </tr>`;
+          return;
+        }
+
+        html += `<tr class="hover:bg-slate-50">
+          <td class="px-2 py-1 border-r border-slate-200 text-center font-mono-code text-[10px] text-slate-400">${idx + 1}</td>
+          <td class="px-1 py-1 border-r border-slate-200"><input type="text" data-idx="${idx}" data-field="c1" value="${escapeHtml(r.c1)}" class="w-full px-1 py-0.5 text-center font-mono-code text-xs bg-transparent focus:bg-white focus:outline-none focus:ring-1 focus:ring-teal-400 rounded" /></td>
+          ${['c2','c3','c4','c5','c6'].map(f => `<td class="px-1 py-1 border-r border-slate-200 bg-teal-50/20"><input type="text" data-idx="${idx}" data-field="${f}" value="${escapeHtml(r[f])}" class="w-full px-1 py-0.5 text-center font-mono-code text-xs bg-transparent focus:bg-white focus:outline-none focus:ring-1 focus:ring-teal-400 rounded" /></td>`).join('')}
+          <td class="px-1 py-1 border-r border-slate-200 bg-amber-50/30"><input type="text" data-idx="${idx}" data-field="c7" value="${escapeHtml(r.c7)}" class="w-full px-1 py-0.5 text-center font-mono-code text-xs bg-transparent focus:bg-white focus:outline-none focus:ring-1 focus:ring-amber-400 rounded" /></td>
+          <td class="px-1 py-1 border-r border-slate-200 bg-slate-50"><input type="text" data-idx="${idx}" data-field="c8" data-dollar="true" value="${escapeHtml(stripDollar(r.c8))}" class="w-full px-1 py-0.5 text-center font-mono-code text-xs font-semibold bg-transparent focus:bg-white rounded" /></td>
+          <td class="px-1 py-1 border-r border-slate-200 bg-slate-50"><input type="text" data-idx="${idx}" data-field="c9" data-dollar="true" value="${escapeHtml(stripDollar(r.c9))}" class="w-full px-1 py-0.5 text-center font-mono-code text-xs font-semibold bg-transparent focus:bg-white rounded" /></td>
+          <td class="px-1 py-1 border-r border-slate-200"><input type="text" data-idx="${idx}" data-field="uncertainty" data-dollar="true" value="${escapeHtml(stripDollar(r.uncertainty))}" class="w-full px-1 py-0.5 text-center font-mono-code text-xs bg-transparent focus:bg-white rounded" /></td>
+          <td class="px-2 py-1 text-center whitespace-nowrap">
+            <button type="button" data-insert="${idx}" title="Insert extra point below" class="text-emerald-600 hover:text-emerald-800 font-bold text-xs px-1">+</button>
+            <button type="button" data-del="${idx}" title="Delete row" class="text-rose-500 hover:text-rose-700 font-bold text-xs px-1">✕</button>
+          </td>
+        </tr>`;
+      });
+      tbody.innerHTML = html;
+    }
+
+    // Events
+    document.getElementById('btnGenerate').addEventListener('click', generateFromPreset);
+    document.getElementById('modelSelect').addEventListener('change', generateFromPreset);
+    document.getElementById('pointsPerRange').addEventListener('change', generateFromPreset);
+    document.getElementById('errorMode').addEventListener('change', generateFromPreset);
+    document.getElementById('specUsagePct').addEventListener('change', generateFromPreset);
+
+    document.getElementById('btnAddRh').addEventListener('click', () => {
+      data.push({
+        tableId, c1: '_rh_AC Current @ 50 Hz (0 to 20 A)',
+        c2: '_rh_', c3: '_rh_', c4: '_rh_', c5: '_rh_', c6: '_rh_', c7: '_rh_', c8: '_rh_', c9: '_rh_',
+        uncertainty: RH_UNC, standardRanges: null, supportiveRanges: null, monitorDeviceRange: null,
+        typeBValues: '{"60":"_rh_"}', complianceStatus: 1, lastModified: new Date().toISOString()
+      });
+      renderTable();
+      showToast('Added Range Header');
+    });
+
+    document.getElementById('btnAddUnit').addEventListener('click', () => {
+      data.push({
+        tableId, c1: '_unit_A', c2: '_unit_A', c3: '_unit_A', c4: '_unit_A',
+        c5: '_unit_A', c6: '_unit_A', c7: '_unit_A', c8: '_unit_A', c9: '_unit_A',
+        uncertainty: '_unit_%', standardRanges: null, supportiveRanges: null, monitorDeviceRange: null,
+        typeBValues: '{"60":"_unit_A"}', complianceStatus: 1, lastModified: new Date().toISOString()
+      });
+      renderTable();
+      showToast('Added Unit Row');
+    });
+
+    document.getElementById('btnAddRow').addEventListener('click', () => {
+      data.push({
+        tableId, c1: '10.000',
+        c2: '10.00', c3: '10.00', c4: '10.00', c5: '10.00', c6: '10.00',
+        c7: '0.01', c8: '$10.00', c9: '$0.00', uncertainty: '$0.060',
+        standardRanges: null, supportiveRanges: null, monitorDeviceRange: null,
+        typeBValues: '{"60":"0.01#A"}', complianceStatus: 1, lastModified: new Date().toISOString()
+      });
+      renderTable();
+      showToast('Added Reading Row');
+    });
+
+    document.getElementById('tableBody').addEventListener('change', (e) => {
+      const t = e.target;
+      const idx = Number(t.dataset.idx);
+      if (Number.isNaN(idx) || !data[idx]) return;
+      if (t.dataset.unitAll === 'true') {
+        const u = t.value.trim();
+        for (let k = 1; k <= 9; k++) data[idx][`c${k}`] = `_unit_${u}`;
+        data[idx].typeBValues = JSON.stringify({ '60': `_unit_${u}` });
+      } else if (t.dataset.field) {
+        const f = t.dataset.field;
+        if (t.dataset.prefix) data[idx][f] = t.dataset.prefix + t.value;
+        else if (t.dataset.dollar === 'true') data[idx][f] = '$' + stripDollar(t.value.trim());
+        else {
+          data[idx][f] = t.value;
+          if (['c1','c2','c3','c4','c5','c6','c7'].includes(f)) {
+            const dec = lcDec(data[idx].c7 || 0.01);
+            const ms = ['c2','c3','c4','c5','c6'].map(k => parseFloat(data[idx][k]));
+            const sp = parseFloat(data[idx].c1);
+            if (ms.every(n => !Number.isNaN(n)) && !Number.isNaN(sp)) {
+              const avg = ms.reduce((a, b) => a + b, 0) / 5;
+              data[idx].c8 = '$' + avg.toFixed(dec);
+              data[idx].c9 = '$' + (avg - sp).toFixed(dec);
+            }
+          }
+        }
+      }
+      data[idx].lastModified = new Date().toISOString();
+      renderTable();
+    });
+
+    document.getElementById('tableBody').addEventListener('click', (e) => {
+      const ins = e.target.closest('button[data-insert]');
+      if (ins) {
+        const idx = Number(ins.dataset.insert);
+        const clone = JSON.parse(JSON.stringify(data[idx]));
+        clone.lastModified = new Date().toISOString();
+        data.splice(idx + 1, 0, clone);
+        renderTable();
+        showToast(`Inserted extra point below row #${idx + 1}`, 'info');
+        return;
+      }
+      const del = e.target.closest('button[data-del]');
+      if (!del) return;
+      data.splice(Number(del.dataset.del), 1);
+      renderTable();
+      showToast('Row deleted', 'info');
+    });
+
+    // Tabs
+    const tabTable = document.getElementById('tabTable');
+    const tabJson = document.getElementById('tabJson');
+    tabTable.addEventListener('click', () => {
+      document.getElementById('panelTable').classList.remove('hidden');
+      document.getElementById('panelJson').classList.add('hidden');
+      tabTable.className = 'px-4 py-1.5 text-xs sm:text-sm font-semibold rounded-lg bg-white text-teal-700 shadow-sm transition';
+      tabJson.className = 'px-4 py-1.5 text-xs sm:text-sm font-semibold rounded-lg text-slate-600 hover:text-slate-900 transition';
+    });
+    tabJson.addEventListener('click', () => {
+      document.getElementById('panelTable').classList.add('hidden');
+      document.getElementById('panelJson').classList.remove('hidden');
+      tabJson.className = 'px-4 py-1.5 text-xs sm:text-sm font-semibold rounded-lg bg-white text-teal-700 shadow-sm transition';
+      tabTable.className = 'px-4 py-1.5 text-xs sm:text-sm font-semibold rounded-lg text-slate-600 hover:text-slate-900 transition';
+    });
+
+    // Copy & Download
+    document.getElementById('btnCopyJson').addEventListener('click', () => {
+      const temp = document.createElement('textarea');
+      temp.value = JSON.stringify(data, null, 2);
+      temp.style.position = 'fixed';
+      temp.style.opacity = '0';
+      document.body.appendChild(temp);
+      temp.select();
+      try { document.execCommand('copy'); showToast('Copied Clamp Meter JSON!'); }
+      catch (_) { showToast('Copy failed', 'error'); }
+      document.body.removeChild(temp);
+    });
+
+    document.getElementById('btnDownloadJson').addEventListener('click', () => {
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `clamp_meter_${data[0]?.tableId ?? 75}_T1.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('Downloaded .json file');
+    });
+
+    // Import Modal
+    const importModal = document.getElementById('importModal');
+    document.getElementById('btnImport').addEventListener('click', () => {
+      document.getElementById('importError').classList.add('hidden');
+      document.getElementById('importTextarea').value = '';
+      importModal.classList.remove('hidden');
+    });
+    document.getElementById('btnCloseImport').addEventListener('click', () => importModal.classList.add('hidden'));
+    document.getElementById('btnCancelImport').addEventListener('click', () => importModal.classList.add('hidden'));
+    document.getElementById('importFileInput').addEventListener('change', (e) => {
+      const f = e.target.files[0];
+      if (!f) return;
+      const r = new FileReader();
+      r.onload = (ev) => { document.getElementById('importTextarea').value = ev.target.result; };
+      r.readAsText(f);
+    });
+    document.getElementById('btnConfirmImport').addEventListener('click', () => {
+      try {
+        const parsed = JSON.parse(document.getElementById('importTextarea').value.trim());
+        if (!Array.isArray(parsed)) throw new Error('JSON must be an array.');
+        data = parsed;
+        if (data[0]?.tableId) tableId = data[0].tableId;
+        renderTable();
+        importModal.classList.add('hidden');
+        showToast(`Loaded ${data.length} row(s)`);
+      } catch (err) {
+        const eEl = document.getElementById('importError');
+        eEl.textContent = err.message;
+        eEl.classList.remove('hidden');
+      }
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.altKey && (e.key === 'r' || e.key === 'R')) { e.preventDefault(); generateFromPreset(); }
+    });
+
+    // Init
+    generateFromPreset();
+  </script>
+</body>
+</html>

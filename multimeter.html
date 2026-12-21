@@ -1,0 +1,673 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Multimeter Calibration Editor</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; }
+    .font-mono-code { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+    .table-scroll::-webkit-scrollbar { height: 8px; width: 8px; }
+    .table-scroll::-webkit-scrollbar-track { background: #f1f5f9; border-radius: 6px; }
+    .table-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 6px; }
+    .table-scroll::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+
+  <!-- Header -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+    <div class="max-w-[1720px] mx-auto px-4 sm:px-6 py-3 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-indigo-600 text-white flex items-center justify-center shrink-0 shadow-sm">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-lg sm:text-xl font-bold text-slate-900 leading-tight">Multimeter Calibration Editor</h1>
+          <div class="flex flex-wrap items-center gap-2 mt-0.5 text-xs text-slate-500">
+            <span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 font-medium">Table ID: <strong id="metaTableId">76</strong></span>
+            <span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 font-medium">Readings: <strong id="metaReadings">0</strong></span>
+            <span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-medium">$ prefixes preserved</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="btnImport" type="button" class="px-3 py-2 text-xs sm:text-sm font-medium rounded-lg border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 transition shadow-sm">
+          Import / Paste JSON
+        </button>
+        <button id="btnCopyJson" type="button" class="px-3 py-2 text-xs sm:text-sm font-medium rounded-lg border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 transition shadow-sm">
+          Copy JSON
+        </button>
+        <button id="btnDownloadJson" type="button" class="px-3.5 py-2 text-xs sm:text-sm font-semibold rounded-lg bg-slate-800 text-white hover:bg-slate-900 transition shadow-sm">
+          Download .json
+        </button>
+        <button id="btnGenerate" type="button" class="inline-flex items-center gap-1.5 px-4 py-2 text-xs sm:text-sm font-semibold rounded-lg bg-indigo-600 text-white hover:bg-indigo-700 transition shadow-sm">
+          <span class="text-base leading-none">↻</span>
+          <span>Generate Readings</span>
+          <kbd class="hidden sm:inline-block px-1.5 py-0.5 text-[10px] font-mono-code bg-indigo-500/80 rounded text-indigo-50">Alt+R</kbd>
+        </button>
+      </div>
+    </div>
+
+    <!-- Preset & Generator Controls -->
+    <div class="max-w-[1720px] mx-auto px-4 sm:px-6 pb-3 flex flex-wrap items-end gap-3">
+      <label class="flex flex-col gap-1 text-xs">
+        <span class="font-semibold text-slate-600">Make / Model Preset (35+ Models)</span>
+        <select id="modelSelect" class="px-3 py-2 rounded-lg border border-slate-300 bg-white font-semibold text-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 min-w-[290px]">
+          <optgroup label="3½ Digit (2000-count)">
+            <option value="fluke_101">Fluke 101 (3½ Digit)</option>
+            <option value="htc_dm85">HTC DM-85 / DM-86 (3½ Digit)</option>
+            <option value="mastech_mas830l">Mastech MAS830L / M890G (3½ Digit)</option>
+            <option value="unit_ut33d">UNI-T UT33D+ / UT33B+ (3½ Digit)</option>
+            <option value="meco_603">Meco 603 / 603P (3½ Digit)</option>
+            <option value="kusam_km108">Kusam-Meco KM-108 / KM-109 (3½ Digit)</option>
+            <option value="metravi_19s">Metravi 19S / 19T (3½ Digit)</option>
+            <option value="rishabh_12s">Rishabh 12S / 14S (3½ Digit)</option>
+            <option value="motwane_dmm35">Motwane DMM-35 / M830 (3½ Digit)</option>
+            <option value="sanwa_cd800a">Sanwa CD800a (3½ Digit)</option>
+          </optgroup>
+          <optgroup label="3¾ Digit (4000-count)">
+            <option value="sample_10953" selected>Fluke 15B+ / 17B+ (4000-count)</option>
+            <option value="fluke_115">Fluke 115 / 117 True-RMS (6000-count)</option>
+            <option value="meco_108b">Meco 108B+ TRMS (4000-count)</option>
+            <option value="meco_9a06">Meco 9A06 / 101B+ (4000-count)</option>
+            <option value="kusam_km277">Kusam-Meco KM-277 / KM-801 (4000-count)</option>
+            <option value="htc_830l">HTC 830L+ / DM-97 (4000-count)</option>
+            <option value="unit_ut61b">UNI-T UT61B+ / UT139C (4000/6000-count)</option>
+            <option value="hioki_dt4221">Hioki DT4221 / DT4222 (4000/6000-count)</option>
+            <option value="metravi_xb33">Metravi XB-33 / 21S (4000-count)</option>
+            <option value="sanwa_pc700">Sanwa PC700 / CD771 (4000-count)</option>
+            <option value="mastech_ms8268">Mastech MS8268 / MS8229 (4000-count)</option>
+            <option value="rishabh_15s">Rishabh 15S / 16S (4000-count)</option>
+            <option value="motwane_dmm40">Motwane DMM-40 (4000-count)</option>
+            <option value="extech_ex330">Extech EX330 / EX355 (4000-count)</option>
+          </optgroup>
+          <optgroup label="4½ Digit (6000–50000-count)">
+            <option value="fluke_179">Fluke 175 / 177 / 179 (6000-count)</option>
+            <option value="fluke_87v">Fluke 87V / 87V MAX (20000-count)</option>
+            <option value="fluke_287">Fluke 287 / 289 True-RMS (50000-count)</option>
+            <option value="brymen_bm867s">Brymen BM867s / BM869s (50000-count)</option>
+            <option value="hioki_dt4282">Hioki DT4282 (60000-count)</option>
+            <option value="unit_ut61e">UNI-T UT61E+ (22000-count)</option>
+            <option value="sanwa_pc7000">Sanwa PC7000 (50000-count)</option>
+            <option value="rishabh_18s">Rishabh 18S / 28S (30000-count)</option>
+            <option value="keysight_u1252b">Keysight U1252B / U1253B (50000-count)</option>
+            <option value="metravi_pro">Metravi 19PRO / 20PRO (20000-count)</option>
+          </optgroup>
+          <optgroup label="5½ Digit (200000-count Benchtop)">
+            <option value="keysight_u3401a">Keysight U3401A (5½ Digit)</option>
+            <option value="fluke_8808a">Fluke 8808A (5½ Digit)</option>
+            <option value="gwinstek_gdm8251a">GW Instek GDM-8251A (5½ Digit)</option>
+            <option value="rigol_dm3058e">Rigol DM3058E (5½ Digit)</option>
+          </optgroup>
+          <optgroup label="6½ Digit (1000000-count Benchtop)">
+            <option value="keysight_34461a">Keysight 34461A / 34401A (6½ Digit)</option>
+            <option value="fluke_8846a">Fluke 8845A / 8846A (6½ Digit)</option>
+            <option value="tektronix_dmm4050">Tektronix DMM4050 / DMM4040 (6½ Digit)</option>
+            <option value="keithley_dmm6500">Keithley DMM6500 / 2000 (6½ Digit)</option>
+          </optgroup>
+        </select>
+      </label>
+
+      <label class="flex flex-col gap-1 text-xs">
+        <span class="font-semibold text-slate-600">Points / Range</span>
+        <select id="pointsPerRange" class="px-3 py-2 rounded-lg border border-slate-300 bg-white font-semibold text-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+          <option value="3" selected>3 Points (10/50/90%)</option>
+          <option value="4">4 Points</option>
+          <option value="5">5 Points</option>
+          <option value="6">6 Points</option>
+          <option value="7">7 Points</option>
+        </select>
+      </label>
+
+      <label class="flex flex-col gap-1 text-xs">
+        <span class="font-semibold text-slate-600">Error Mode</span>
+        <select id="errorMode" class="px-3 py-2 rounded-lg border border-slate-300 bg-white font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+          <option value="mixed" selected>Auto (± per range)</option>
+          <option value="pos">Positive (+)</option>
+          <option value="neg">Negative (−)</option>
+          <option value="zero">Near Zero (0 ± 1 LC)</option>
+        </select>
+      </label>
+
+      <label class="flex flex-col gap-1 text-xs">
+        <span class="font-semibold text-slate-600">Spec Usage (%)</span>
+        <input id="specUsagePct" type="number" min="5" max="95" step="5" value="55"
+          class="w-24 px-3 py-2 rounded-lg border border-slate-300 bg-white font-mono-code font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+      </label>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-[1720px] w-full mx-auto px-4 sm:px-6 py-4 space-y-4">
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <div class="inline-flex p-1 rounded-xl bg-slate-200/70 border border-slate-200">
+        <button id="tabTable" type="button" class="px-4 py-1.5 text-xs sm:text-sm font-semibold rounded-lg bg-white text-indigo-700 shadow-sm transition">Table Preview</button>
+        <button id="tabJson" type="button" class="px-4 py-1.5 text-xs sm:text-sm font-semibold rounded-lg text-slate-600 hover:text-slate-900 transition">Raw JSON</button>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="btnAddRh" type="button" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-700 text-white hover:bg-slate-800 transition shadow-sm">+ Range Header</button>
+        <button id="btnAddUnit" type="button" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-indigo-100 text-indigo-800 border border-indigo-200 hover:bg-indigo-200 transition">+ Unit Row</button>
+        <button id="btnAddRow" type="button" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-emerald-600 text-white hover:bg-emerald-700 transition shadow-sm">+ Reading Row</button>
+      </div>
+    </div>
+
+    <!-- Table Preview -->
+    <section id="panelTable" class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+      <div class="table-scroll overflow-x-auto max-h-[68vh]">
+        <table class="w-full text-left border-collapse text-xs">
+          <thead class="bg-slate-100 text-slate-700 sticky top-0 z-10 border-b border-slate-300">
+            <tr class="text-[10px] uppercase tracking-wider">
+              <th class="px-2 py-2.5 border-r border-slate-200 text-center w-10">#</th>
+              <th class="px-2 py-2.5 border-r border-slate-200 min-w-[96px] text-center">Set Value (c1)</th>
+              <th class="px-2 py-2.5 border-r border-slate-200 min-w-[74px] text-center bg-indigo-50/70">m1 (c2)</th>
+              <th class="px-2 py-2.5 border-r border-slate-200 min-w-[74px] text-center bg-indigo-50/70">m2 (c3)</th>
+              <th class="px-2 py-2.5 border-r border-slate-200 min-w-[74px] text-center bg-indigo-50/70">m3 (c4)</th>
+              <th class="px-2 py-2.5 border-r border-slate-200 min-w-[74px] text-center bg-indigo-50/70">m4 (c5)</th>
+              <th class="px-2 py-2.5 border-r border-slate-200 min-w-[74px] text-center bg-indigo-50/70">m5 (c6)</th>
+              <th class="px-2 py-2.5 border-r border-slate-200 min-w-[72px] text-center bg-amber-50/70">LC (c7)</th>
+              <th class="px-2 py-2.5 border-r border-slate-200 min-w-[80px] text-center bg-slate-50">Avg (c8)</th>
+              <th class="px-2 py-2.5 border-r border-slate-200 min-w-[78px] text-center bg-slate-50">Error (c9)</th>
+              <th class="px-2 py-2.5 border-r border-slate-200 min-w-[76px] text-center">Unc (±%)</th>
+              <th class="px-2 py-2.5 text-center w-16">Del</th>
+            </tr>
+          </thead>
+          <tbody id="tableBody" class="divide-y divide-slate-200"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Raw JSON Panel -->
+    <section id="panelJson" class="hidden bg-slate-900 rounded-2xl border border-slate-800 shadow-sm overflow-hidden p-4">
+      <textarea id="rawJsonText" readonly class="w-full h-[65vh] bg-transparent text-slate-100 font-mono-code text-xs leading-relaxed focus:outline-none resize-none"></textarea>
+    </section>
+  </main>
+
+  <!-- Import Modal -->
+  <div id="importModal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
+    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-2xl overflow-hidden flex flex-col max-h-[90vh]">
+      <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+        <h2 class="text-base font-bold text-slate-900">Import / Paste Multimeter JSON</h2>
+        <button id="btnCloseImport" type="button" class="text-slate-400 hover:text-slate-600 p-1 rounded-lg">✕</button>
+      </div>
+      <div class="p-5 flex-1 overflow-y-auto space-y-3">
+        <label class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-300 bg-slate-50 text-slate-700 hover:bg-slate-100 cursor-pointer">
+          Choose .json file
+          <input id="importFileInput" type="file" accept=".json,application/json" class="hidden" />
+        </label>
+        <textarea id="importTextarea" rows="10" placeholder='[ { "tableId": 76, ... } ]' class="w-full p-3 font-mono-code text-xs border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none"></textarea>
+        <div id="importError" class="hidden text-xs text-rose-600 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2"></div>
+      </div>
+      <div class="px-5 py-3 bg-slate-50 border-t border-slate-200 flex items-center justify-end gap-2">
+        <button id="btnCancelImport" type="button" class="px-4 py-2 text-xs font-medium rounded-lg border border-slate-300 bg-white text-slate-700 hover:bg-slate-50">Cancel</button>
+        <button id="btnConfirmImport" type="button" class="px-4 py-2 text-xs font-medium rounded-lg bg-indigo-600 text-white hover:bg-indigo-700">Load Dataset</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <script>
+    const RH_UNC = '_rh_#%#%#%#%#%#%#%#%#%#%#%#%#%#%#%#%#%#%#%#%#%#%#%#%#%#%#%#%#%#%#%#%#%#%#%#%#%#%#%#%#%#%#%#%#%#%#%#%#%#%#%#%#%#%#%#%#%#%#%#%#%#%#%#%#%#%#%#%#%#%#%#%#####%#%#%#%#%#%#%#%#%#%#%#%#%#%#%#%#%#%#%';
+
+    const MODEL_PRESETS = {
+      sample_10953: [
+        { header: 'DC Voltage (0-400 mV)', unit: 'mV', lc: 0.1, pts: [40, 200, 360], accPct: 0.5, accDig: 3, unc: [0.200, 0.041, 0.023] },
+        { header: 'DC Voltage (0-4 V)', unit: 'V', lc: 0.001, pts: [0.4, 2, 3.6], accPct: 0.5, accDig: 3, unc: [0.200, 0.041, 0.023] },
+        { header: 'DC Voltage (0-40 V)', unit: 'V', lc: 0.01, pts: [4, 20, 36], accPct: 0.5, accDig: 3, unc: [0.200, 0.041, 0.024] },
+        { header: 'DC Voltage (0-400 V)', unit: 'V', lc: 0.1, pts: [40, 200, 360], accPct: 0.5, accDig: 3, unc: [0.200, 0.041, 0.023] },
+        { header: 'DC Voltage (0-1000 V)', unit: 'V', lc: 1, pts: [100, 500, 900], accPct: 0.5, accDig: 3, unc: [0.577, 0.116, 0.089] },
+        { header: 'AC Voltage @ 50 Hz (0-400 mV)', unit: 'mV', lc: 0.1, pts: [40, 200, 360], accPct: 1.0, accDig: 3, unc: [0.211, 0.060, 0.059] },
+        { header: 'AC Voltage @ 50 Hz (0-4 V)', unit: 'V', lc: 0.001, pts: [0.4, 2, 3.6], accPct: 1.0, accDig: 3, unc: [0.205, 0.059, 0.059] },
+        { header: 'AC Voltage @ 50 Hz (0-40 V)', unit: 'V', lc: 0.01, pts: [4, 20, 36], accPct: 1.0, accDig: 3, unc: [0.205, 0.059, 0.071] },
+        { header: 'AC Voltage @ 50 Hz (0-400 V)', unit: 'V', lc: 0.1, pts: [40, 200, 360], accPct: 1.0, accDig: 3, unc: [0.210, 0.071, 0.068] },
+        { header: 'AC Voltage @ 50 Hz (0-1000 V)', unit: 'V', lc: 1, pts: [100, 500, 900], accPct: 1.0, accDig: 3, unc: [0.581, 0.164, 0.104] },
+        { header: 'DC Current (0-4000 µA)', unit: 'µA', lc: 1, pts: [400, 2000, 3600], accPct: 1.5, accDig: 3, unc: [0.147, 0.033, 0.029] },
+        { header: 'DC Current (0-40 mA)', unit: 'mA', lc: 0.01, pts: [4, 20, 36], accPct: 1.5, accDig: 3, unc: [0.201, 0.041, 0.029] },
+        { header: 'DC Current (0-400 mA)', unit: 'mA', lc: 0.1, pts: [40, 200, 360], accPct: 1.5, accDig: 3, unc: [0.201, 0.049, 0.067] },
+        { header: 'DC Current (0-4 A)', unit: 'A', lc: 0.001, pts: [0.4, 2, 3.6], accPct: 1.5, accDig: 3, unc: [0.208, 0.090, 0.104] },
+        { header: 'DC Current (0-10 A)', unit: 'A', lc: 0.01, pts: [1, 5, 9], accPct: 1.5, accDig: 3, unc: [0.900, 0.181, 0.123] },
+        { header: 'AC Current @ 50 Hz (0-4000 µA)', unit: 'µA', lc: 1, pts: [400, 2000, 3600], accPct: 1.5, accDig: 3, unc: [0.216, 0.131, 0.112] },
+        { header: 'AC Current @ 50 Hz (0-40 mA)', unit: 'mA', lc: 0.01, pts: [4, 20, 36], accPct: 1.5, accDig: 3, unc: [0.216, 0.070, 0.112] },
+        { header: 'AC Current @ 50 Hz (0-400 mA)', unit: 'mA', lc: 0.1, pts: [40, 200, 360], accPct: 1.5, accDig: 3, unc: [0.216, 0.075, 0.095] },
+        { header: 'AC Current @ 50 Hz (0-4 A)', unit: 'A', lc: 0.001, pts: [0.4, 2, 3.6], accPct: 1.5, accDig: 3, unc: [0.209, 0.090, 0.138] },
+        { header: 'AC Current @ 50 Hz (0-10 A)', unit: 'A', lc: 0.01, pts: [1, 5, 9], accPct: 1.5, accDig: 3, unc: [0.900, 0.192, 0.129] },
+        { header: 'Resistance (0-400 Ω)', unit: 'Ω', lc: 0.1, pts: [40, 200, 360], accPct: 0.5, accDig: 3, unc: [0.200, 0.041, 0.023] },
+        { header: 'Resistance (0-4 kΩ)', unit: 'kΩ', lc: 0.001, pts: [0.4, 2, 3.6], accPct: 0.5, accDig: 2, unc: [0.200, 0.041, 0.023] },
+        { header: 'Resistance (0-40 kΩ)', unit: 'kΩ', lc: 0.01, pts: [4, 20, 36], accPct: 0.5, accDig: 2, unc: [0.200, 0.041, 0.025] },
+        { header: 'Resistance (0-400 kΩ)', unit: 'kΩ', lc: 0.1, pts: [40, 200, 360], accPct: 0.5, accDig: 2, unc: [0.200, 0.042, 0.028] },
+        { header: 'Resistance (0-4 MΩ)', unit: 'MΩ', lc: 0.001, pts: [0.4, 2, 3.6], accPct: 0.5, accDig: 2, unc: [0.201, 0.043, 0.073] },
+        { header: 'Resistance (0-40 MΩ)', unit: 'MΩ', lc: 0.01, pts: [4, 20, 36], accPct: 1.5, accDig: 3, unc: [0.211, 0.147, 0.578] }
+      ],
+      fluke_101: [
+        { header: 'DC Voltage (0-200 mV)', unit: 'mV', lc: 0.1, pts: [20, 100, 180], accPct: 0.5, accDig: 3, unc: [0.20, 0.05, 0.03] },
+        { header: 'DC Voltage (0-2 V)', unit: 'V', lc: 0.001, pts: [0.2, 1, 1.8], accPct: 0.5, accDig: 3, unc: [0.20, 0.05, 0.03] },
+        { header: 'DC Voltage (0-20 V)', unit: 'V', lc: 0.01, pts: [2, 10, 18], accPct: 0.5, accDig: 3, unc: [0.20, 0.05, 0.03] },
+        { header: 'DC Voltage (0-200 V)', unit: 'V', lc: 0.1, pts: [20, 100, 180], accPct: 0.5, accDig: 3, unc: [0.20, 0.05, 0.03] },
+        { header: 'DC Voltage (0-600 V)', unit: 'V', lc: 1, pts: [60, 300, 540], accPct: 0.8, accDig: 3, unc: [0.50, 0.12, 0.08] },
+        { header: 'AC Voltage @ 50 Hz (0-200 V)', unit: 'V', lc: 0.1, pts: [20, 100, 180], accPct: 1.0, accDig: 3, unc: [0.25, 0.08, 0.06] },
+        { header: 'AC Voltage @ 50 Hz (0-600 V)', unit: 'V', lc: 1, pts: [60, 300, 540], accPct: 1.0, accDig: 3, unc: [0.55, 0.15, 0.10] },
+        { header: 'Resistance (0-200 Ω)', unit: 'Ω', lc: 0.1, pts: [20, 100, 180], accPct: 0.8, accDig: 3, unc: [0.20, 0.05, 0.03] },
+        { header: 'Resistance (0-2 kΩ)', unit: 'kΩ', lc: 0.001, pts: [0.2, 1, 1.8], accPct: 0.8, accDig: 2, unc: [0.20, 0.05, 0.03] },
+        { header: 'Resistance (0-20 kΩ)', unit: 'kΩ', lc: 0.01, pts: [2, 10, 18], accPct: 0.8, accDig: 2, unc: [0.20, 0.05, 0.03] }
+      ],
+      meco_108b: [
+        { header: 'DC Voltage (0-400 mV)', unit: 'mV', lc: 0.1, pts: [40, 200, 360], accPct: 0.5, accDig: 2, unc: [0.20, 0.05, 0.03] },
+        { header: 'DC Voltage (0-4 V)', unit: 'V', lc: 0.001, pts: [0.4, 2, 3.6], accPct: 0.5, accDig: 2, unc: [0.20, 0.05, 0.03] },
+        { header: 'DC Voltage (0-40 V)', unit: 'V', lc: 0.01, pts: [4, 20, 36], accPct: 0.5, accDig: 2, unc: [0.20, 0.05, 0.03] },
+        { header: 'DC Voltage (0-400 V)', unit: 'V', lc: 0.1, pts: [40, 200, 360], accPct: 0.5, accDig: 2, unc: [0.20, 0.05, 0.03] },
+        { header: 'AC Voltage @ 50 Hz (0-400 V)', unit: 'V', lc: 0.1, pts: [40, 200, 360], accPct: 1.0, accDig: 3, unc: [0.21, 0.06, 0.06] },
+        { header: 'Resistance (0-400 Ω)', unit: 'Ω', lc: 0.1, pts: [40, 200, 360], accPct: 0.8, accDig: 3, unc: [0.20, 0.05, 0.03] },
+        { header: 'Resistance (0-4 kΩ)', unit: 'kΩ', lc: 0.001, pts: [0.4, 2, 3.6], accPct: 0.8, accDig: 2, unc: [0.20, 0.05, 0.03] }
+      ],
+      fluke_179: [
+        { header: 'DC Voltage (0-600 mV)', unit: 'mV', lc: 0.1, pts: [60, 300, 540], accPct: 0.09, accDig: 2, unc: [0.10, 0.03, 0.02] },
+        { header: 'DC Voltage (0-6 V)', unit: 'V', lc: 0.001, pts: [0.6, 3, 5.4], accPct: 0.09, accDig: 2, unc: [0.10, 0.03, 0.02] },
+        { header: 'DC Voltage (0-60 V)', unit: 'V', lc: 0.01, pts: [6, 30, 54], accPct: 0.09, accDig: 2, unc: [0.10, 0.03, 0.02] },
+        { header: 'DC Voltage (0-600 V)', unit: 'V', lc: 0.1, pts: [60, 300, 540], accPct: 0.09, accDig: 2, unc: [0.10, 0.03, 0.02] },
+        { header: 'DC Voltage (0-1000 V)', unit: 'V', lc: 1, pts: [100, 500, 900], accPct: 0.15, accDig: 2, unc: [0.20, 0.06, 0.04] },
+        { header: 'AC Voltage @ 50 Hz (0-600 V)', unit: 'V', lc: 0.1, pts: [60, 300, 540], accPct: 1.0, accDig: 3, unc: [0.15, 0.05, 0.04] },
+        { header: 'Resistance (0-600 Ω)', unit: 'Ω', lc: 0.1, pts: [60, 300, 540], accPct: 0.9, accDig: 2, unc: [0.10, 0.04, 0.03] },
+        { header: 'Resistance (0-6 kΩ)', unit: 'kΩ', lc: 0.001, pts: [0.6, 3, 5.4], accPct: 0.9, accDig: 1, unc: [0.10, 0.04, 0.03] }
+      ],
+      fluke_87v: [
+        { header: 'DC Voltage (0-200 mV)', unit: 'mV', lc: 0.01, pts: [20, 100, 180], accPct: 0.05, accDig: 1, unc: [0.03, 0.02, 0.01] },
+        { header: 'DC Voltage (0-2 V)', unit: 'V', lc: 0.0001, pts: [0.2, 1, 1.8], accPct: 0.05, accDig: 1, unc: [0.03, 0.02, 0.01] },
+        { header: 'DC Voltage (0-20 V)', unit: 'V', lc: 0.001, pts: [2, 10, 18], accPct: 0.05, accDig: 1, unc: [0.03, 0.02, 0.01] },
+        { header: 'DC Voltage (0-200 V)', unit: 'V', lc: 0.01, pts: [20, 100, 180], accPct: 0.05, accDig: 1, unc: [0.03, 0.02, 0.01] },
+        { header: 'DC Voltage (0-1000 V)', unit: 'V', lc: 0.1, pts: [100, 500, 900], accPct: 0.05, accDig: 1, unc: [0.04, 0.02, 0.02] },
+        { header: 'AC Voltage @ 50 Hz (0-200 V)', unit: 'V', lc: 0.01, pts: [20, 100, 180], accPct: 0.7, accDig: 2, unc: [0.08, 0.05, 0.04] },
+        { header: 'Resistance (0-200 Ω)', unit: 'Ω', lc: 0.01, pts: [20, 100, 180], accPct: 0.2, accDig: 2, unc: [0.05, 0.03, 0.02] },
+        { header: 'Resistance (0-2 kΩ)', unit: 'kΩ', lc: 0.0001, pts: [0.2, 1, 1.8], accPct: 0.2, accDig: 1, unc: [0.05, 0.03, 0.02] }
+      ],
+      keysight_u3401a: [
+        { header: 'DC Voltage (0-100 mV)', unit: 'mV', lc: 0.001, pts: [10, 50, 90], accPct: 0.012, accDig: 5, unc: [0.010, 0.006, 0.005] },
+        { header: 'DC Voltage (0-1 V)', unit: 'V', lc: 0.00001, pts: [0.1, 0.5, 0.9], accPct: 0.012, accDig: 5, unc: [0.010, 0.006, 0.005] },
+        { header: 'DC Voltage (0-10 V)', unit: 'V', lc: 0.0001, pts: [1, 5, 9], accPct: 0.012, accDig: 5, unc: [0.010, 0.006, 0.005] },
+        { header: 'DC Voltage (0-100 V)', unit: 'V', lc: 0.001, pts: [10, 50, 90], accPct: 0.012, accDig: 5, unc: [0.010, 0.006, 0.005] },
+        { header: 'DC Voltage (0-1000 V)', unit: 'V', lc: 0.01, pts: [100, 500, 900], accPct: 0.012, accDig: 5, unc: [0.015, 0.008, 0.007] },
+        { header: 'Resistance (0-100 Ω)', unit: 'Ω', lc: 0.001, pts: [10, 50, 90], accPct: 0.05, accDig: 5, unc: [0.020, 0.012, 0.010] },
+        { header: 'Resistance (0-1 kΩ)', unit: 'kΩ', lc: 0.00001, pts: [0.1, 0.5, 0.9], accPct: 0.05, accDig: 5, unc: [0.020, 0.012, 0.010] }
+      ],
+      keysight_34461a: [
+        { header: 'DC Voltage (0-100 mV)', unit: 'mV', lc: 0.0001, pts: [10, 50, 90], accPct: 0.005, accDig: 3, unc: [0.004, 0.003, 0.002] },
+        { header: 'DC Voltage (0-1 V)', unit: 'V', lc: 0.000001, pts: [0.1, 0.5, 0.9], accPct: 0.004, accDig: 2, unc: [0.003, 0.002, 0.002] },
+        { header: 'DC Voltage (0-10 V)', unit: 'V', lc: 0.00001, pts: [1, 5, 9], accPct: 0.0035, accDig: 2, unc: [0.003, 0.002, 0.002] },
+        { header: 'DC Voltage (0-100 V)', unit: 'V', lc: 0.0001, pts: [10, 50, 90], accPct: 0.0045, accDig: 2, unc: [0.004, 0.003, 0.002] },
+        { header: 'DC Voltage (0-1000 V)', unit: 'V', lc: 0.001, pts: [100, 500, 900], accPct: 0.0045, accDig: 2, unc: [0.005, 0.003, 0.003] },
+        { header: 'Resistance (0-100 Ω)', unit: 'Ω', lc: 0.0001, pts: [10, 50, 90], accPct: 0.01, accDig: 4, unc: [0.008, 0.005, 0.004] },
+        { header: 'Resistance (0-1 kΩ)', unit: 'kΩ', lc: 0.000001, pts: [0.1, 0.5, 0.9], accPct: 0.01, accDig: 2, unc: [0.008, 0.005, 0.004] }
+      ]
+    };
+
+    const MODEL_ALIASES = {
+      htc_dm85: 'fluke_101', mastech_mas830l: 'fluke_101', unit_ut33d: 'fluke_101',
+      meco_603: 'fluke_101', kusam_km108: 'fluke_101', metravi_19s: 'fluke_101',
+      rishabh_12s: 'fluke_101', motwane_dmm35: 'fluke_101', sanwa_cd800a: 'fluke_101',
+      fluke_115: 'fluke_179', meco_9a06: 'meco_108b', kusam_km277: 'meco_108b',
+      htc_830l: 'meco_108b', unit_ut61b: 'meco_108b', hioki_dt4221: 'fluke_179',
+      metravi_xb33: 'meco_108b', sanwa_pc700: 'meco_108b', mastech_ms8268: 'meco_108b',
+      rishabh_15s: 'meco_108b', motwane_dmm40: 'meco_108b', extech_ex330: 'meco_108b',
+      fluke_287: 'fluke_87v', brymen_bm867s: 'fluke_87v', hioki_dt4282: 'fluke_87v',
+      unit_ut61e: 'fluke_87v', sanwa_pc7000: 'fluke_87v', rishabh_18s: 'fluke_87v',
+      keysight_u1252b: 'fluke_87v', metravi_pro: 'fluke_87v',
+      fluke_8808a: 'keysight_u3401a', gwinstek_gdm8251a: 'keysight_u3401a', rigol_dm3058e: 'keysight_u3401a',
+      fluke_8846a: 'keysight_34461a', tektronix_dmm4050: 'keysight_34461a', keithley_dmm6500: 'keysight_34461a'
+    };
+
+    Object.keys(MODEL_ALIASES).forEach(k => {
+      MODEL_PRESETS[k] = MODEL_PRESETS[MODEL_ALIASES[k]];
+    });
+
+    let data = [];
+    let tableId = 76;
+
+    function lcDec(lc) {
+      const s = String(lc);
+      const dot = s.indexOf('.');
+      return dot === -1 ? 0 : s.length - dot - 1;
+    }
+
+    function stripDollar(v) {
+      return v == null ? '' : String(v).replace(/^\$/, '');
+    }
+
+    function escapeHtml(s) {
+      return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function showToast(msg, type = 'success') {
+      const c = document.getElementById('toastContainer');
+      const el = document.createElement('div');
+      el.className = `${type === 'error' ? 'bg-rose-600' : type === 'info' ? 'bg-slate-800' : 'bg-emerald-600'} text-white px-4 py-2 rounded-xl shadow-lg text-xs font-medium pointer-events-auto transition-all duration-300`;
+      el.textContent = msg;
+      c.appendChild(el);
+      setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 300); }, 2200);
+    }
+
+    function generateFromPreset() {
+      const key = document.getElementById('modelSelect').value;
+      const preset = MODEL_PRESETS[key] || MODEL_PRESETS.sample_10953;
+      const errMode = document.getElementById('errorMode').value;
+      const usage = Math.max(5, Math.min(95, Number(document.getElementById('specUsagePct').value) || 55)) / 100;
+      const numPts = Math.max(3, Math.min(7, Number(document.getElementById('pointsPerRange')?.value) || 3));
+      const now = new Date().toISOString();
+
+      data = [];
+      preset.forEach((rng) => {
+        const dec = lcDec(rng.lc);
+        data.push({
+          tableId,
+          c1: `_rh_${rng.header}`,
+          c2: '_rh_', c3: '_rh_', c4: '_rh_', c5: '_rh_', c6: '_rh_', c7: '_rh_', c8: '_rh_', c9: '_rh_',
+          uncertainty: RH_UNC,
+          standardRanges: null, supportiveRanges: null, monitorDeviceRange: null,
+          typeBValues: '{"60":"_rh_"}', complianceStatus: 1, lastModified: now
+        });
+        data.push({
+          tableId,
+          c1: `_unit_${rng.unit}`,
+          c2: `_unit_${rng.unit}`, c3: `_unit_${rng.unit}`, c4: `_unit_${rng.unit}`, c5: `_unit_${rng.unit}`,
+          c6: `_unit_${rng.unit}`, c7: `_unit_${rng.unit}`, c8: `_unit_${rng.unit}`, c9: `_unit_${rng.unit}`,
+          uncertainty: '_unit_%',
+          standardRanges: null, supportiveRanges: null, monitorDeviceRange: null,
+          typeBValues: JSON.stringify({ '60': `_unit_${rng.unit}` }), complianceStatus: 1, lastModified: now
+        });
+
+        const sign = errMode === 'pos' ? 1 : errMode === 'neg' ? -1 : errMode === 'zero' ? 0 : (Math.random() < 0.5 ? 1 : -1);
+
+        // Compute evenly spaced points from min (10%) to max (90%) when numPts != 3
+        let ptsToUse = rng.pts;
+        if (numPts !== 3 && rng.pts.length >= 2) {
+          const pMin = rng.pts[0];
+          const pMax = rng.pts[rng.pts.length - 1];
+          ptsToUse = [];
+          for (let k = 0; k < numPts; k++) {
+            const val = pMin + ((pMax - pMin) * k) / (numPts - 1);
+            ptsToUse.push(Number(val.toFixed(Math.max(2, dec))));
+          }
+        }
+
+        ptsToUse.forEach((pt, idx) => {
+          const maxErr = pt * (rng.accPct / 100) + rng.accDig * rng.lc;
+          const targetOffset = sign === 0 ? 0 : sign * maxErr * usage * ((idx + 1) / ptsToUse.length);
+          const baseInt = Math.round((pt + targetOffset) / rng.lc);
+          const mVals = [];
+          const stepDir = Math.random() < 0.5 ? 1 : -1;
+          for (let i = 0; i < 5; i++) {
+            const off = rng.lc >= 1 ? 0 : (Math.random() < 0.4 ? stepDir : 0);
+            mVals.push((baseInt + off) * rng.lc);
+          }
+          const avg = mVals.reduce((a, b) => a + b, 0) / 5;
+          const err = avg - pt;
+          const uncVal = rng.unc ? (rng.unc[Math.min(idx, rng.unc.length - 1)] ?? 0.05) : 0.05;
+
+          data.push({
+            tableId,
+            c1: pt.toFixed(Math.max(3, dec)),
+            c2: mVals[0].toFixed(dec),
+            c3: mVals[1].toFixed(dec),
+            c4: mVals[2].toFixed(dec),
+            c5: mVals[3].toFixed(dec),
+            c6: mVals[4].toFixed(dec),
+            c7: String(rng.lc),
+            c8: '$' + avg.toFixed(dec),
+            c9: '$' + err.toFixed(dec),
+            uncertainty: '$' + Number(uncVal).toFixed(3),
+            standardRanges: null, supportiveRanges: null, monitorDeviceRange: null,
+            typeBValues: JSON.stringify({ '60': `${rng.lc}#${rng.unit}` }),
+            complianceStatus: 1,
+            lastModified: now
+          });
+        });
+      });
+
+      renderTable();
+      showToast(`Generated ${data.length} rows!`);
+    }
+
+    function renderTable() {
+      const tbody = document.getElementById('tableBody');
+      const rawText = document.getElementById('rawJsonText');
+      rawText.value = JSON.stringify(data, null, 2);
+
+      const readingCount = data.filter(r => typeof r.c1 === 'string' && !r.c1.startsWith('_rh_') && !r.c1.startsWith('_unit_')).length;
+      document.getElementById('metaTableId').textContent = data[0]?.tableId ?? tableId;
+      document.getElementById('metaReadings').textContent = readingCount;
+
+      let html = '';
+      data.forEach((r, idx) => {
+        const isRh = typeof r.c1 === 'string' && r.c1.startsWith('_rh_');
+        const isUnit = typeof r.c1 === 'string' && r.c1.startsWith('_unit_');
+
+        if (isRh) {
+          const title = r.c1.replace(/^_rh_/, '');
+          html += `<tr class="bg-slate-800 text-white">
+            <td class="px-2 py-1.5 text-center font-mono-code text-[10px] text-slate-400">${idx + 1}</td>
+            <td colspan="10" class="px-2 py-1.5">
+              <input type="text" data-idx="${idx}" data-field="c1" data-prefix="_rh_" value="${escapeHtml(title)}"
+                class="w-full bg-transparent text-white font-semibold text-xs focus:outline-none focus:bg-slate-700 px-1.5 py-0.5 rounded" />
+            </td>
+            <td class="px-2 py-1.5 text-center">
+              <button type="button" data-del="${idx}" class="text-rose-300 hover:text-rose-100 font-bold text-xs px-1.5">✕</button>
+            </td>
+          </tr>`;
+          return;
+        }
+
+        if (isUnit) {
+          const u = r.c1.replace(/^_unit_/, '');
+          html += `<tr class="bg-indigo-50/80 text-indigo-900 font-semibold">
+            <td class="px-2 py-1 text-center font-mono-code text-[10px] text-indigo-400">${idx + 1}</td>
+            <td colspan="9" class="px-2 py-1">
+              <div class="flex items-center gap-2">
+                <span class="text-[10px] uppercase text-indigo-500">Unit:</span>
+                <input type="text" data-idx="${idx}" data-unit-all="true" value="${escapeHtml(u)}"
+                  class="w-24 bg-white border border-indigo-200 rounded px-2 py-0.5 font-mono-code text-xs text-indigo-800" />
+              </div>
+            </td>
+            <td class="px-2 py-1 text-center font-mono-code text-xs">%</td>
+            <td class="px-2 py-1 text-center">
+              <button type="button" data-del="${idx}" class="text-rose-500 hover:text-rose-700 font-bold text-xs px-1.5">✕</button>
+            </td>
+          </tr>`;
+          return;
+        }
+
+        html += `<tr class="hover:bg-slate-50">
+          <td class="px-2 py-1 border-r border-slate-200 text-center font-mono-code text-[10px] text-slate-400">${idx + 1}</td>
+          <td class="px-1 py-1 border-r border-slate-200"><input type="text" data-idx="${idx}" data-field="c1" value="${escapeHtml(r.c1)}" class="w-full px-1 py-0.5 text-center font-mono-code text-xs bg-transparent focus:bg-white focus:outline-none focus:ring-1 focus:ring-indigo-400 rounded" /></td>
+          ${['c2','c3','c4','c5','c6'].map(f => `<td class="px-1 py-1 border-r border-slate-200 bg-indigo-50/20"><input type="text" data-idx="${idx}" data-field="${f}" value="${escapeHtml(r[f])}" class="w-full px-1 py-0.5 text-center font-mono-code text-xs bg-transparent focus:bg-white focus:outline-none focus:ring-1 focus:ring-indigo-400 rounded" /></td>`).join('')}
+          <td class="px-1 py-1 border-r border-slate-200 bg-amber-50/30"><input type="text" data-idx="${idx}" data-field="c7" value="${escapeHtml(r.c7)}" class="w-full px-1 py-0.5 text-center font-mono-code text-xs bg-transparent focus:bg-white focus:outline-none focus:ring-1 focus:ring-amber-400 rounded" /></td>
+          <td class="px-1 py-1 border-r border-slate-200 bg-slate-50"><input type="text" data-idx="${idx}" data-field="c8" data-dollar="true" value="${escapeHtml(stripDollar(r.c8))}" class="w-full px-1 py-0.5 text-center font-mono-code text-xs font-semibold bg-transparent focus:bg-white rounded" /></td>
+          <td class="px-1 py-1 border-r border-slate-200 bg-slate-50"><input type="text" data-idx="${idx}" data-field="c9" data-dollar="true" value="${escapeHtml(stripDollar(r.c9))}" class="w-full px-1 py-0.5 text-center font-mono-code text-xs font-semibold bg-transparent focus:bg-white rounded" /></td>
+          <td class="px-1 py-1 border-r border-slate-200"><input type="text" data-idx="${idx}" data-field="uncertainty" data-dollar="true" value="${escapeHtml(stripDollar(r.uncertainty))}" class="w-full px-1 py-0.5 text-center font-mono-code text-xs bg-transparent focus:bg-white rounded" /></td>
+          <td class="px-2 py-1 text-center whitespace-nowrap">
+            <button type="button" data-insert="${idx}" title="Insert extra point below" class="text-emerald-600 hover:text-emerald-800 font-bold text-xs px-1">+</button>
+            <button type="button" data-del="${idx}" title="Delete row" class="text-rose-500 hover:text-rose-700 font-bold text-xs px-1">✕</button>
+          </td>
+        </tr>`;
+      });
+      tbody.innerHTML = html;
+    }
+
+    // Events
+    document.getElementById('btnGenerate').addEventListener('click', generateFromPreset);
+    document.getElementById('modelSelect').addEventListener('change', generateFromPreset);
+    document.getElementById('pointsPerRange').addEventListener('change', generateFromPreset);
+    document.getElementById('errorMode').addEventListener('change', generateFromPreset);
+    document.getElementById('specUsagePct').addEventListener('change', generateFromPreset);
+
+    document.getElementById('btnAddRh').addEventListener('click', () => {
+      data.push({
+        tableId, c1: '_rh_New Range Header (0-10 V)',
+        c2: '_rh_', c3: '_rh_', c4: '_rh_', c5: '_rh_', c6: '_rh_', c7: '_rh_', c8: '_rh_', c9: '_rh_',
+        uncertainty: RH_UNC, standardRanges: null, supportiveRanges: null, monitorDeviceRange: null,
+        typeBValues: '{"60":"_rh_"}', complianceStatus: 1, lastModified: new Date().toISOString()
+      });
+      renderTable();
+      showToast('Added Range Header');
+    });
+
+    document.getElementById('btnAddUnit').addEventListener('click', () => {
+      data.push({
+        tableId, c1: '_unit_V', c2: '_unit_V', c3: '_unit_V', c4: '_unit_V',
+        c5: '_unit_V', c6: '_unit_V', c7: '_unit_V', c8: '_unit_V', c9: '_unit_V',
+        uncertainty: '_unit_%', standardRanges: null, supportiveRanges: null, monitorDeviceRange: null,
+        typeBValues: '{"60":"_unit_V"}', complianceStatus: 1, lastModified: new Date().toISOString()
+      });
+      renderTable();
+      showToast('Added Unit Row');
+    });
+
+    document.getElementById('btnAddRow').addEventListener('click', () => {
+      data.push({
+        tableId, c1: '10.000',
+        c2: '10.00', c3: '10.00', c4: '10.00', c5: '10.00', c6: '10.00',
+        c7: '0.01', c8: '$10.00', c9: '$0.00', uncertainty: '$0.050',
+        standardRanges: null, supportiveRanges: null, monitorDeviceRange: null,
+        typeBValues: '{"60":"0.01#V"}', complianceStatus: 1, lastModified: new Date().toISOString()
+      });
+      renderTable();
+      showToast('Added Reading Row');
+    });
+
+    document.getElementById('tableBody').addEventListener('change', (e) => {
+      const t = e.target;
+      const idx = Number(t.dataset.idx);
+      if (Number.isNaN(idx) || !data[idx]) return;
+      if (t.dataset.unitAll === 'true') {
+        const u = t.value.trim();
+        for (let k = 1; k <= 9; k++) data[idx][`c${k}`] = `_unit_${u}`;
+        data[idx].typeBValues = JSON.stringify({ '60': `_unit_${u}` });
+      } else if (t.dataset.field) {
+        const f = t.dataset.field;
+        if (t.dataset.prefix) data[idx][f] = t.dataset.prefix + t.value;
+        else if (t.dataset.dollar === 'true') data[idx][f] = '$' + stripDollar(t.value.trim());
+        else {
+          data[idx][f] = t.value;
+          if (['c1','c2','c3','c4','c5','c6','c7'].includes(f)) {
+            const dec = lcDec(data[idx].c7 || 0.01);
+            const ms = ['c2','c3','c4','c5','c6'].map(k => parseFloat(data[idx][k]));
+            const sp = parseFloat(data[idx].c1);
+            if (ms.every(n => !Number.isNaN(n)) && !Number.isNaN(sp)) {
+              const avg = ms.reduce((a, b) => a + b, 0) / 5;
+              data[idx].c8 = '$' + avg.toFixed(dec);
+              data[idx].c9 = '$' + (avg - sp).toFixed(dec);
+            }
+          }
+        }
+      }
+      data[idx].lastModified = new Date().toISOString();
+      renderTable();
+    });
+
+    document.getElementById('tableBody').addEventListener('click', (e) => {
+      const ins = e.target.closest('button[data-insert]');
+      if (ins) {
+        const idx = Number(ins.dataset.insert);
+        const clone = JSON.parse(JSON.stringify(data[idx]));
+        clone.lastModified = new Date().toISOString();
+        data.splice(idx + 1, 0, clone);
+        renderTable();
+        showToast(`Inserted extra point below row #${idx + 1}`, 'info');
+        return;
+      }
+      const del = e.target.closest('button[data-del]');
+      if (!del) return;
+      data.splice(Number(del.dataset.del), 1);
+      renderTable();
+      showToast('Row deleted', 'info');
+    });
+
+    // Tabs
+    const tabTable = document.getElementById('tabTable');
+    const tabJson = document.getElementById('tabJson');
+    tabTable.addEventListener('click', () => {
+      document.getElementById('panelTable').classList.remove('hidden');
+      document.getElementById('panelJson').classList.add('hidden');
+      tabTable.className = 'px-4 py-1.5 text-xs sm:text-sm font-semibold rounded-lg bg-white text-indigo-700 shadow-sm transition';
+      tabJson.className = 'px-4 py-1.5 text-xs sm:text-sm font-semibold rounded-lg text-slate-600 hover:text-slate-900 transition';
+    });
+    tabJson.addEventListener('click', () => {
+      document.getElementById('panelTable').classList.add('hidden');
+      document.getElementById('panelJson').classList.remove('hidden');
+      tabJson.className = 'px-4 py-1.5 text-xs sm:text-sm font-semibold rounded-lg bg-white text-indigo-700 shadow-sm transition';
+      tabTable.className = 'px-4 py-1.5 text-xs sm:text-sm font-semibold rounded-lg text-slate-600 hover:text-slate-900 transition';
+    });
+
+    // Copy & Download
+    document.getElementById('btnCopyJson').addEventListener('click', () => {
+      const temp = document.createElement('textarea');
+      temp.value = JSON.stringify(data, null, 2);
+      temp.style.position = 'fixed';
+      temp.style.opacity = '0';
+      document.body.appendChild(temp);
+      temp.select();
+      try { document.execCommand('copy'); showToast('Copied Multimeter JSON!'); }
+      catch (_) { showToast('Copy failed', 'error'); }
+      document.body.removeChild(temp);
+    });
+
+    document.getElementById('btnDownloadJson').addEventListener('click', () => {
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `multimeter_${data[0]?.tableId ?? 76}_T1.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('Downloaded .json file');
+    });
+
+    // Import Modal
+    const importModal = document.getElementById('importModal');
+    document.getElementById('btnImport').addEventListener('click', () => {
+      document.getElementById('importError').classList.add('hidden');
+      document.getElementById('importTextarea').value = '';
+      importModal.classList.remove('hidden');
+    });
+    document.getElementById('btnCloseImport').addEventListener('click', () => importModal.classList.add('hidden'));
+    document.getElementById('btnCancelImport').addEventListener('click', () => importModal.classList.add('hidden'));
+    document.getElementById('importFileInput').addEventListener('change', (e) => {
+      const f = e.target.files[0];
+      if (!f) return;
+      const r = new FileReader();
+      r.onload = (ev) => { document.getElementById('importTextarea').value = ev.target.result; };
+      r.readAsText(f);
+    });
+    document.getElementById('btnConfirmImport').addEventListener('click', () => {
+      try {
+        const parsed = JSON.parse(document.getElementById('importTextarea').value.trim());
+        if (!Array.isArray(parsed)) throw new Error('JSON must be an array.');
+        data = parsed;
+        if (data[0]?.tableId) tableId = data[0].tableId;
+        renderTable();
+        importModal.classList.add('hidden');
+        showToast(`Loaded ${data.length} row(s)`);
+      } catch (err) {
+        const eEl = document.getElementById('importError');
+        eEl.textContent = err.message;
+        eEl.classList.remove('hidden');
+      }
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.altKey && (e.key === 'r' || e.key === 'R')) { e.preventDefault(); generateFromPreset(); }
+    });
+
+    // Init
+    generateFromPreset();
+  </script>
+</body>
+</html>
