@@ -182,10 +182,10 @@
                 <div class="grid grid-cols-12 gap-4 px-6 py-5 items-center cursor-pointer" onclick="toggleExpand('${rowId}')">
                     <div class="col-span-1 text-[10px] font-black text-slate-300 sr-num">01</div>
                     <div class="col-span-11 md:col-span-5">
-                        <p class="text-xs font-bold text-slate-700 truncate summary-addr">${data?.siteAddress || 'Click to enter site details...'}</p>
+                        <p class="text-xs font-bold text-slate-700 truncate summary-addr"></p>
                     </div>
                     <div class="col-span-8 md:col-span-4 hidden md:block">
-                        <p class="text-[10px] font-black text-slate-400 uppercase summary-name">${data?.contactName || 'Pending Contact'}</p>
+                        <p class="text-[10px] font-black text-slate-400 uppercase summary-name"></p>
                     </div>
                     <div class="col-span-4 md:col-span-2 text-right flex justify-end gap-2">
                         <div class="p-2 text-slate-300 group-hover:text-indigo-600 transition-colors">
@@ -200,7 +200,7 @@
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                         <div class="md:col-span-1">
                             <span class="label-text">1. Physical Site/Plant Address *</span>
-                            <textarea class="form-input h-20 resize-none site-addr" oninput="updateSummary('${rowId}')">${data?.siteAddress || ""}</textarea>
+                            <textarea class="form-input h-20 resize-none site-addr" oninput="updateSummary('${rowId}')"></textarea>
                         </div>
                         <div class="md:col-span-1">
                             <div class="flex justify-between items-center mb-1">
@@ -210,31 +210,40 @@
                                     <span class="text-[8px] font-black text-slate-400">Copy Site Address</span>
                                 </label>
                             </div>
-                            <textarea class="form-input h-20 resize-none bill-addr">${data?.billingAddress || ""}</textarea>
+                            <textarea class="form-input h-20 resize-none bill-addr"></textarea>
                         </div>
                         <div>
                             <span class="label-text">3. GST Registration No.</span>
-                            <input type="text" class="form-input uppercase gst-no" maxlength="15" value="${data?.gstNo || ""}">
+                            <input type="text" class="form-input uppercase gst-no" maxlength="15">
                         </div>
                         <div>
                             <span class="label-text">4. Contact Person Name *</span>
-                            <input type="text" class="form-input person-name" oninput="updateSummary('${rowId}')" value="${data?.contactName || ""}">
+                            <input type="text" class="form-input person-name" oninput="updateSummary('${rowId}')">
                         </div>
                         <div>
                             <span class="label-text">5. Designation</span>
-                            <input type="text" class="form-input person-desig" value="${data?.contactDesig || ""}">
+                            <input type="text" class="form-input person-desig">
                         </div>
                         <div>
                             <span class="label-text">6. Mobile / Contact No. *</span>
-                            <input type="tel" class="form-input person-phone" value="${data?.contactPhone || ""}">
+                            <input type="tel" class="form-input person-phone">
                         </div>
                         <div class="md:col-span-2">
                             <span class="label-text">7. Contact Email Address</span>
-                            <input type="email" class="form-input person-email" value="${data?.contactEmail || ""}">
+                            <input type="email" class="form-input person-email">
                         </div>
                     </div>
                 </div>
             `;
+            div.querySelector('.summary-addr').textContent = data?.siteAddress || 'Click to enter site details...';
+            div.querySelector('.summary-name').textContent = data?.contactName || 'Pending Contact';
+            div.querySelector('.site-addr').value = data?.siteAddress || "";
+            div.querySelector('.bill-addr').value = data?.billingAddress || "";
+            div.querySelector('.gst-no').value = data?.gstNo || "";
+            div.querySelector('.person-name').value = data?.contactName || "";
+            div.querySelector('.person-desig').value = data?.contactDesig || "";
+            div.querySelector('.person-phone').value = data?.contactPhone || "";
+            div.querySelector('.person-email').value = data?.contactEmail || "";
             container.appendChild(div);
             updateSrNumbers();
             lucide.createIcons();

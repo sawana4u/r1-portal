@@ -61,13 +61,33 @@
         async function loadSites() {
             const snap = await getDocs(collection(db, 'artifacts', APP_ID, 'users', uid, 'sub_customers'));
             const list = document.getElementById('sitesList');
-            list.innerHTML = snap.docs.map(d => {
-                const s = d.data();
-                return `<div class="p-4 bg-slate-50 rounded-2xl flex justify-between items-center">
-                    <div><p class="text-xs font-black text-slate-800 uppercase">${s.name}</p><p class="text-[9px] text-slate-400">${s.address}</p></div>
-                    <button onclick="deleteSite('${d.id}')" class="text-red-300 hover:text-red-600"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
-                </div>`;
-            }).join('') || '<p class="text-xs text-slate-300 italic">No saved sites.</p>';
+            list.innerHTML = '';
+            if(snap.empty) {
+                const empty = document.createElement('p');
+                empty.className = 'text-xs text-slate-300 italic';
+                empty.textContent = 'No saved sites.';
+                list.appendChild(empty);
+            } else {
+                snap.forEach(d => {
+                    const s = d.data();
+                    const card = document.createElement('div');
+                    card.className = 'p-4 bg-slate-50 rounded-2xl flex justify-between items-center';
+                    const details = document.createElement('div');
+                    const name = document.createElement('p');
+                    name.className = 'text-xs font-black text-slate-800 uppercase';
+                    name.textContent = s.name || '';
+                    const address = document.createElement('p');
+                    address.className = 'text-[9px] text-slate-400';
+                    address.textContent = s.address || '';
+                    details.append(name, address);
+                    const button = document.createElement('button');
+                    button.className = 'text-red-300 hover:text-red-600';
+                    button.addEventListener('click', () => deleteSite(d.id));
+                    button.innerHTML = '<i data-lucide="trash-2" class="w-4 h-4"></i>';
+                    card.append(details, button);
+                    list.appendChild(card);
+                });
+            }
             lucide.createIcons();
         }
 

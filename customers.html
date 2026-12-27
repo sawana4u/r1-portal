@@ -62,18 +62,29 @@
                 snap.forEach(dSnap => {
                     const c = dSnap.data();
                     const cid = dSnap.id;
-                    list.innerHTML += `
-                        <div class="bg-white p-6 rounded-[2rem] border shadow-sm flex flex-col justify-between">
-                            <div>
-                                <h3 class="text-xl font-black text-slate-800">${c.companyName}</h3>
-                                <p class="text-[10px] text-slate-400 font-bold uppercase mb-4">${c.gstNo || 'No GST'}</p>
-                                <div class="text-xs text-slate-500 space-y-1">
-                                    <p><strong>Person:</strong> ${c.contactPerson || '-'}</p>
-                                    <p><strong>Phone:</strong> ${c.phone || '-'}</p>
-                                </div>
-                            </div>
-                            <button onclick='openEditModal("${cid}", ${JSON.stringify(c)})' class="mt-6 w-full py-3 bg-indigo-50 text-indigo-600 rounded-xl font-black text-[10px] uppercase hover:bg-indigo-600 hover:text-white transition-all">Edit Details</button>
-                        </div>`;
+                    const card = document.createElement('div');
+                    card.className = 'bg-white p-6 rounded-[2rem] border shadow-sm flex flex-col justify-between';
+                    const details = document.createElement('div');
+                    const company = document.createElement('h3');
+                    company.className = 'text-xl font-black text-slate-800';
+                    company.textContent = c.companyName || '';
+                    const gst = document.createElement('p');
+                    gst.className = 'text-[10px] text-slate-400 font-bold uppercase mb-4';
+                    gst.textContent = c.gstNo || 'No GST';
+                    const contact = document.createElement('div');
+                    contact.className = 'text-xs text-slate-500 space-y-1';
+                    const person = document.createElement('p');
+                    person.textContent = 'Person: ' + (c.contactPerson || '-');
+                    const phone = document.createElement('p');
+                    phone.textContent = 'Phone: ' + (c.phone || '-');
+                    contact.append(person, phone);
+                    details.append(company, gst, contact);
+                    const button = document.createElement('button');
+                    button.className = 'mt-6 w-full py-3 bg-indigo-50 text-indigo-600 rounded-xl font-black text-[10px] uppercase hover:bg-indigo-600 hover:text-white transition-all';
+                    button.textContent = 'Edit Details';
+                    button.addEventListener('click', () => openEditModal(cid, c));
+                    card.append(details, button);
+                    list.appendChild(card);
                 });
                 lucide.createIcons();
             });
