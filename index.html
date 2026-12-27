@@ -4,6 +4,14 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Login | R1 Tech Labs</title>
+
+    <!-- URL se index.html hatane ke liye -->
+    <script>
+        if (window.location.pathname.endsWith('/index.html')) {
+            window.history.replaceState(null, '', window.location.pathname.replace('/index.html', '/'));
+        }
+    </script>
+
     <!-- Tailwind CSS for modern styling -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Lucide Icons for professional UI elements -->
@@ -150,4 +158,3 @@
     </script>
 </body>
 </html>
-
