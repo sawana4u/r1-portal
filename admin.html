@@ -340,14 +340,14 @@
         };
 
         window.closeModal = () => document.getElementById('globalModal').classList.remove('modal-active');
-        window.logout = () => signOut(auth).then(() => window.location.href = 'index.html');
+        window.logout = () => signOut(auth).then(() => window.location.href = '/');
 
         // Turant UI aur icons dikhane ke liye (Firebase load hone se pehle)
         switchView('create_srf');
 
         // Background mein Firebase auth check aur sync
         onAuthStateChanged(auth, u => {
-            if(!u || !u.email.startsWith('admin')) window.location.href = 'index.html';
+            if(!u || !u.email.startsWith('admin')) window.location.href = '/';
             else startSync();
         });
     </script>

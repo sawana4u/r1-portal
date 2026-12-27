@@ -79,7 +79,7 @@
         docId = params.get('id'); cid = params.get('cid');
 
         onAuthStateChanged(auth, async (u) => {
-            if(!u || !u.email.startsWith('admin')) window.location.href = 'index.html';
+            if(!u || !u.email.startsWith('admin')) window.location.href = '/';
             if(docId) await loadRecord(docId);
             else if(cid) await loadCustomer(cid);
             else await init();
