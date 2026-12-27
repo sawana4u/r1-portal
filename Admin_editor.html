@@ -173,7 +173,7 @@
             try {
                 if(docId) await setDoc(doc(db, 'artifacts', APP_ID, 'public', 'data', 'srf_lots', docId), payload, { merge: true });
                 else { payload.createdAt = serverTimestamp(); await addDoc(collection(db, 'artifacts', APP_ID, 'public', 'data', 'srf_lots'), payload); }
-                alert("Master Record Updated! ✅"); window.location.href = 'admin.html';
+                alert("Master Record Updated! ✅"); window.location.href = 'admin';
             } catch(e) { alert("Save Error"); btn.disabled = false; btn.innerText = "Save Changes"; }
         };
         lucide.createIcons();

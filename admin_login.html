@@ -48,7 +48,7 @@
             try {
                 const email = u + DOMAIN;
                 await signInWithEmailAndPassword(auth, email, p);
-                window.location.href = 'admin.html';
+                window.location.href = 'admin';
             } catch (e) {
                 alert("Access Denied: Galat Details.");
                 btn.disabled = false; btn.innerText = "Enter Master Cloud";

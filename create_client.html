@@ -315,7 +315,7 @@
                     resetUI(false);
                     btn.disabled = false; btn.innerText = "Finalize Client Profile";
                 } else {
-                    window.location.href = isAdmin ? 'admin.html' : 'dashboard.html';
+                    window.location.href = isAdmin ? 'admin' : 'dashboard.html';
                 }
             } catch (e) {
                 alert("Error: " + e.message);
@@ -323,7 +323,7 @@
             }
         };
 
-        window.goBack = () => { window.location.href = isAdmin ? 'admin.html' : 'dashboard.html'; };
+        window.goBack = () => { window.location.href = isAdmin ? 'admin' : 'dashboard.html'; };
         lucide.createIcons();
     </script>
 </body>
